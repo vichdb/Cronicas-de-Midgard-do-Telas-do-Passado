@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crônicas de Midgard 3D - Rune-Midgard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #020617; font-family: system-ui, -apple-system, sans-serif; }
+        #game-container { position: fixed; inset: 0; z-index: 1; }
+        #game-container canvas { display: block; width: 100%; height: 100%; image-rendering: auto; }
+    </style>
+</head>
+<body class="text-slate-100 select-none">
+    <!-- Canvas 3D -->
+    <div id="game-container"></div>
+
+    <!-- Tela Inicial -->
+    <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center bg-gradient-to-b from-slate-950/90 via-slate-900/85 to-slate-950/95 backdrop-blur-sm p-4">
+        <div class="max-w-md w-full bg-slate-900/90 border border-amber-500/40 rounded-3xl p-7 text-center shadow-2xl space-y-5">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-extrabold tracking-wider uppercase">
+                RPG 3D Articulado • 100 Fases & Bot IA
+            </div>
+            <h1 class="text-3xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400">
+                Crônicas de Midgard
+            </h1>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Explore os 100 andares de Rune-Midgard, evolua de Espadachim até Lorde, monte seu Peco-Peco, encaixe Cartas MVP e derrote o Rei Thanatos no Andar 100.
+            </p>
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 text-[11px] text-slate-400 space-y-1 text-left">
+                <div>🖱️ <b>Clique Esquerdo:</b> Mover, atacar ou falar com NPCs</div>
+                <div>🖱️ <b>Clique Direito / Q-E:</b> Orbitar câmera 360°</div>
+                <div>⌨️ <b>WASD / Setas:</b> Movimentação livre</div>
+                <div>⚡ <b>1-5:</b> Poderes | <b>6-9:</b> Itens | <b>C/K/M/P/B:</b> Painéis & Buffs</div>
+            </div>
+            <div class="flex flex-col gap-2.5 pt-1">
+                <button id="btn-start-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                    ⚔️ Explorar Rune-Midgard
+                </button>
+                <button id="btn-open-options" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer">
+                    ⚙️ Opções & Save
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HUD Principal Reformulado -->
+    <div id="hud" class="hidden fixed inset-0 pointer-events-none select-none z-10 overflow-hidden">
+        <!-- Barra de Chefe MVP no Topo Central -->
+        <div id="mvp-boss-bar" class="hidden absolute top-4 left-1/2 -translate-x-1/2 w-72 max-w-[85vw] bg-slate-950/90 backdrop-blur-md border border-purple-500/60 rounded-xl px-3 py-1.5 shadow-2xl">
+            <div class="flex justify-between items-center text-[11px] font-extrabold mb-1">
+                <span id="mvp-boss-name" class="text-purple-300 truncate">👑 Chefe MVP</span>
+                <span id="mvp-boss-hp-txt" class="text-rose-300">1000/1000</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-purple-900/60">
+                <div id="mvp-boss-hp-fill" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-rose-500 transition-all" style="width:100%"></div>
+            </div>
+        </div>
+
+        <!-- Topo Esquerdo: Cartão Minimalista do Herói + Botões Compactos -->
+        <div class="absolute top-4 left-4 flex flex-col gap-1.5 pointer-events-auto max-w-[260px]">
+            <div class="w-full bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-2.5 shadow-lg space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span id="hud-job" class="font-extrabold text-amber-400">Espadachim</span>
+                        <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-white">Nv.<span id="hud-lvl">1</span></span>
+                    </div>
+                    <span class="font-bold text-yellow-400 text-[11px]">💰 <span id="hud-zeny">80</span>z</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-[10px]">
+                    <div>
+                        <div class="flex justify-between text-rose-300 leading-tight mb-0.5"><span>HP</span><span id="hud-hp-txt">150/150</span></div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div id="hud-hp-bar" class="h-full bg-rose-500 transition-all" style="width:100%"></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sky-300 leading-tight mb-0.5"><span>SP</span><span id="hud-sp-txt">60/60</span></div>
+                        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div id="hud-sp-bar" class="h-full bg-sky-500 transition-all" style="width:100%"></div></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[10px] text-emerald-300 leading-tight mb-0.5"><span>EXP</span><span id="hud-exp-txt">0/50</span></div>
+                    <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden"><div id="hud-exp-bar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div></div>
+                </div>
+            </div>
+
+            <!-- Barra Enxuta de Menus -->
+            <div class="flex flex-wrap items-center gap-1 w-full">
+                <button id="btn-toggle-stats" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 shadow" title="Status & Itens [C]">
+                    🎒 Herói (<span id="hud-stat-pts">3</span>)
+                </button>
+                <button id="btn-open-skills" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-amber-500/40 text-[10px] font-bold text-amber-300 shadow" title="Habilidades [K]">
+                    🌳 Skills (<span id="hud-sp-pts">1</span>)
+                </button>
+                <button id="btn-open-cards" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-purple-500/40 text-[10px] font-bold text-purple-300 shadow" title="Grimório de Cartas">
+                    🃏 (<span id="hud-card-count">0</span>)
+                </button>
+                <button id="btn-open-worldmap" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-sky-500/40 text-[10px] font-bold text-sky-300 shadow" title="100 Fases [M]">
+                    🗺️ Fases (<span id="hud-max-floor">1</span>/100)
+                </button>
+                <button id="btn-toggle-peco" class="hidden px-2 py-1 rounded-lg bg-amber-950/90 hover:bg-amber-900 border border-amber-400/50 text-[10px] font-bold text-amber-200 shadow">
+                    🐤 [P]
+                </button>
+                <button id="btn-battle-aura" class="px-2 py-1 rounded-lg bg-yellow-950/90 hover:bg-yellow-900 border border-yellow-400/50 text-[10px] font-bold text-yellow-200 shadow" title="Aura de Batalha [B]">
+                    ⚡ [B]
+                </button>
+                <button id="btn-return-town" class="hidden px-2 py-1 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/50 text-[10px] font-bold text-emerald-300 shadow">
+                    🏘️ Vila
+                </button>
+                <button id="btn-toggle-bot" class="px-2 py-1 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-[10px] font-bold text-indigo-200 shadow" title="Ativar/Ver Bot Aventureiro">
+                    🤖 Bot: OFF
+                </button>
+                <button id="btn-hud-menu" class="px-2 py-1 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-slate-700 text-[10px] font-bold text-slate-300 shadow" title="Opções & Save">
+                    ⚙️
+                </button>
+            </div>
+
+            <!-- Painel de Telemetria & Impressões do Bot -->
+            <div id="bot-telemetry-panel" class="hidden w-64 bg-indigo-950/90 backdrop-blur-md border border-indigo-400/50 rounded-xl p-2.5 shadow-2xl space-y-1.5 text-[10px]">
+                <div class="flex items-center justify-between border-b border-indigo-800/80 pb-1">
+                    <span class="font-extrabold text-indigo-200">🤖 Bot Explorer IA</span>
+                    <span id="bot-state-badge" class="px-1.5 py-0.2 rounded bg-indigo-800 text-white font-bold">Caçando</span>
+                </div>
+                <div id="bot-metrics" class="text-slate-200 leading-snug"></div>
+                <div class="bg-slate-950/80 border border-indigo-900/70 rounded-lg p-1.5 space-y-1">
+                    <div class="font-bold text-amber-300">💭 Opinião & Gargalo Atual do Bot:</div>
+                    <div id="bot-feedback-txt" class="text-slate-300 leading-relaxed">Iniciando análise de combate...</div>
+                </div>
+            </div>
+
+            <!-- Gaveta Retrátil Unificada: Atributos + Equipamentos & Mochila [C] -->
+            <div id="stats-drawer" class="hidden w-64 bg-slate-950/90 backdrop-blur-md border border-slate-800 rounded-xl p-2.5 shadow-2xl space-y-2">
+                <div class="flex items-center justify-between text-[11px] border-b border-slate-800 pb-1">
+                    <span class="font-bold text-emerald-400">Ficha & Equipamentos [C]</span>
+                    <button id="btn-close-stats" class="text-slate-400 hover:text-white font-bold">✕</button>
+                </div>
+                <div class="flex items-center justify-between text-[10px] bg-slate-900/90 px-2 py-1.5 rounded-lg border border-slate-800">
+                    <span class="truncate max-w-[155px]">⚔️ <b id="hud-weapon" class="text-amber-200">Martelo</b></span>
+                    <button id="btn-swap-weapon" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] font-bold text-slate-200">Trocar [Tab]</button>
+                </div>
+                <div id="ui-gear-summary" class="flex flex-wrap gap-1 text-[9px] text-slate-300"></div>
+                <div id="ui-stats-grid" class="grid grid-cols-2 gap-1 text-[10px]"></div>
+                <div class="flex justify-between text-[10px] text-slate-300 bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-800">
+                    <span>ATQ: <b id="hud-atk" class="text-white">0</b></span>
+                    <span>DEF: <b id="hud-def" class="text-white">0</b></span>
+                    <span>CRIT: <b id="hud-crit" class="text-amber-300">0%</b></span>
+                    <span>ESQ: <b id="hud-dodge" class="text-emerald-300">0%</b></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Topo Direito: Radar Circular Compacto -->
+        <div class="absolute top-4 right-4 flex flex-col items-end gap-1.5 pointer-events-auto">
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-lg flex flex-col items-center">
+                <div class="relative">
+                    <canvas id="radar-canvas" width="96" height="96" class="rounded-full border border-slate-700/80 bg-slate-950"></canvas>
+                    <span id="hud-region-lvl" class="absolute -bottom-1 right-0 px-1.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-[9px] font-bold text-amber-300">Vila</span>
+                </div>
+                <div id="hud-region-name" class="text-[10px] font-extrabold text-slate-100 mt-1.5 max-w-[140px] leading-tight text-center">Aldeia de Oakhaven</div>
+            </div>
+            <div id="hud-quest-pill" class="w-40 bg-slate-950/85 backdrop-blur-md border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-[10px] leading-snug text-slate-200 shadow">
+                <span class="text-amber-400 font-bold">📜 Objetivo:</span> <span id="hud-quest-txt">Fale com Garrick (!)</span>
+            </div>
+        </div>
+
+        <!-- Base Central: Barra Compacta de Poderes (1..5) & Consumíveis (6..9) -->
+        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-auto max-w-[96vw]">
+            <div id="hud-buffs" class="flex flex-wrap justify-center gap-1 text-[9px] font-bold"></div>
+            <div class="flex items-center gap-1 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 px-1.5 py-1 rounded-xl shadow-xl overflow-x-auto max-w-full">
+                <button data-skill="0" class="skill-btn relative w-10 h-10 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-amber-500/40 flex flex-col items-center justify-center transition">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-slate-400">1</span>
+                    <span class="text-xs leading-none">⚔️</span>
+                    <span class="text-[8px] font-bold text-amber-300 mt-0.5">Golpe</span>
+                </button>
+                <button data-skill="1" class="skill-btn relative w-10 h-10 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-orange-500/40 flex flex-col items-center justify-center transition">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-slate-400">2</span>
+                    <span class="text-xs leading-none">💥</span>
+                    <span class="text-[8px] font-bold text-orange-300 mt-0.5">Explosão</span>
+                </button>
+                <button data-skill="2" class="skill-btn relative w-10 h-10 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-cyan-500/40 flex flex-col items-center justify-center transition">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-slate-400">3</span>
+                    <span class="text-xs leading-none">💨</span>
+                    <span class="text-[8px] font-bold text-cyan-300 mt-0.5">Avanço</span>
+                </button>
+                <button data-skill="3" class="skill-btn relative w-10 h-10 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-yellow-500/40 flex flex-col items-center justify-center transition">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-slate-400">4</span>
+                    <span class="text-xs leading-none">🔱</span>
+                    <span class="text-[8px] font-bold text-yellow-300 mt-0.5">Perfurar</span>
+                </button>
+                <button data-skill="4" class="skill-btn relative w-10 h-10 rounded-lg bg-slate-900/95 hover:bg-slate-800 border border-rose-500/40 flex flex-col items-center justify-center transition">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-slate-400">5</span>
+                    <span class="text-xs leading-none">🌪️</span>
+                    <span class="text-[8px] font-bold text-rose-300 mt-0.5">Tyr</span>
+                </button>
+
+                <div class="w-px h-7 bg-slate-800 mx-0.5"></div>
+
+                <button id="btn-pot-red" class="relative w-9 h-10 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/40 flex flex-col items-center justify-center transition" title="Poção Vermelha [6]">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-rose-300">6</span>
+                    <span class="text-xs leading-none">❤️</span>
+                    <span id="hud-pot-red" class="text-[9px] font-extrabold text-white">3</span>
+                </button>
+                <button id="btn-pot-blue" class="relative w-9 h-10 rounded-lg bg-sky-950/60 hover:bg-sky-900/80 border border-sky-500/40 flex flex-col items-center justify-center transition" title="Poção Azul [7]">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-sky-300">7</span>
+                    <span class="text-xs leading-none">💙</span>
+                    <span id="hud-pot-blue" class="text-[9px] font-extrabold text-white">2</span>
+                </button>
+                <button id="btn-pot-fury" class="relative w-9 h-10 rounded-lg bg-amber-950/60 hover:bg-amber-900/80 border border-amber-500/40 flex flex-col items-center justify-center transition" title="Poção da Fúria [8]">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-amber-300">8</span>
+                    <span class="text-xs leading-none">🔥</span>
+                    <span id="hud-pot-fury" class="text-[9px] font-extrabold text-white">1</span>
+                </button>
+                <button id="btn-fly-wing" class="relative w-9 h-10 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/80 border border-emerald-500/40 flex flex-col items-center justify-center transition" title="Asa de Mosca [9]">
+                    <span class="absolute top-0.5 left-1 text-[8px] font-extrabold text-emerald-300">9</span>
+                    <span class="text-xs leading-none">🪽</span>
+                    <span id="hud-fly-wing" class="text-[9px] font-extrabold text-white">2</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Grimório de Cartas (2 Slots Ativos) -->
+    <div id="cards-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="max-w-lg w-full bg-slate-900 border border-purple-500/40 rounded-2xl p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-purple-300">🃏 Grimório de Cartas (2 Slots Ativos)</h2>
+                    <p class="text-[11px] text-slate-400">Encaixe até 2 cartas nos slots da sua arma para ativar seus bônus</p>
+                </div>
+                <button id="btn-close-cards" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <div id="cards-active-slots" class="grid grid-cols-2 gap-2"></div>
+            <div class="text-xs font-bold text-slate-300 pt-1">Cartas Coletadas:</div>
+            <div id="cards-collection-list" class="grid grid-cols-1 gap-1.5 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Árvore de Habilidades -->
+    <div id="skills-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-amber-500/40 rounded-2xl p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-amber-300">🌳 Árvore de Habilidades</h2>
+                    <p class="text-[11px] text-slate-400">Pontos Disponíveis: <b id="modal-sp-pts" class="text-amber-300">0</b></p>
+                </div>
+                <button id="btn-close-skills" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <div id="skills-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Modal NPC -->
+    <div id="npc-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-amber-500/40 rounded-2xl p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-2">
+                <div>
+                    <h2 id="npc-modal-name" class="text-lg font-extrabold text-amber-300">NPC</h2>
+                    <p id="npc-modal-role" class="text-[11px] text-slate-400">Função</p>
+                </div>
+                <button id="btn-close-npc" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <p id="npc-modal-dialog" class="text-xs text-slate-200 bg-slate-950/80 p-3 rounded-xl border border-slate-800 leading-relaxed"></p>
+            <div id="npc-modal-actions" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Opções & Save -->
+    <div id="options-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h2 class="text-lg font-extrabold text-amber-300">⚙️ Opções & Progresso</h2>
+                <button id="btn-close-options" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-2.5 text-xs">
+                <label class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                    <span>🔊 Efeitos Sonoros (SFX)</span>
+                    <input id="opt-sfx" type="checkbox" checked class="accent-amber-500 w-4 h-4">
+                </label>
+                <label class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800 cursor-pointer">
+                    <span>🎵 Música Ambiente (BGM)</span>
+                    <input id="opt-bgm" type="checkbox" checked class="accent-amber-500 w-4 h-4">
+                </label>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="text-[11px] text-emerald-400 font-bold">💾 Save Automático Ativo no Navegador</div>
+                <div class="flex gap-2">
+                    <button id="btn-export-save" class="flex-1 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs">📋 Copiar Save</button>
+                    <button id="btn-reset-save" class="flex-1 py-2 rounded-lg bg-rose-900/80 hover:bg-rose-800 text-rose-200 font-bold text-xs">🗑️ Resetar</button>
+                </div>
+            </div>
+            <button id="btn-save-options" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">Concluir</button>
+        </div>
+    </div>
+
+    <!-- Modal Mapa-Múndi (100 Fases) -->
+    <div id="worldmap-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="max-w-lg w-full bg-slate-900 border border-sky-500/40 rounded-2xl p-5 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <div>
+                    <h2 class="text-lg font-extrabold text-sky-300">🗺️ Torre & Reinos de Midgard (100 Fases)</h2>
+                    <p class="text-[11px] text-slate-400">Avance pelos portais Norte ou teleporte para fases desbloqueadas</p>
+                </div>
+                <button id="btn-close-worldmap" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+            </div>
+            <div id="worldmap-tabs" class="flex flex-wrap gap-1"></div>
+            <div id="worldmap-list" class="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <script>
+    // --- 1. CONFIGURAÇÕES & DADOS DO JOGO ---
+    const SAVE_KEY = 'cronicas_midgard_save_v10';
+
+    const WEAPONS = [
+        { id: 'hammer', name: 'Martelo de Ferro', baseAtk: 18, baseInterval: 0.95, range: 3.1, unlocked: true, price: 0 },
+        { id: 'sword', name: 'Espada Bastarda [2]', baseAtk: 28, baseInterval: 0.72, range: 3.4, unlocked: false, price: 180 },
+        { id: 'axe', name: 'Machado Rúnico [2]', baseAtk: 42, baseInterval: 0.90, range: 3.5, unlocked: false, price: 420 },
+        { id: 'spear', name: 'Lança Sagrada [2]', baseAtk: 56, baseInterval: 0.78, range: 4.3, unlocked: false, price: 780 },
+        { id: 'claymore', name: 'Claymore Flamígera [2]', baseAtk: 88, baseInterval: 0.74, range: 4.0, unlocked: false, price: 1650 },
+        { id: 'halberd', name: 'Alabarda Celestial [2]', baseAtk: 128, baseInterval: 0.76, range: 4.7, unlocked: false, price: 3200 },
+        { id: 'thanatos_blade', name: 'Lâmina de Thanatos [2]', baseAtk: 185, baseInterval: 0.68, range: 4.5, unlocked: false, price: 5800 }
+    ];
+
+    const SKILLS = [
+        { id: 'bash', name: 'Golpe Fulminante [1]', sp: 8, mult: 1.85, level: 1, max: 5, desc: 'Golpe pesado com 35% de chance de atordoar.' },
+        { id: 'magnum', name: 'Impacto Explosivo [2]', sp: 15, mult: 2.1, level: 1, max: 5, desc: 'Onda de fogo em área que empurra inimigos.' },
+        { id: 'charge', name: 'Investida Brutal [3]', sp: 12, mult: 1.5, level: 1, max: 5, desc: 'Avança rapidamente na direção do cursor.' },
+        { id: 'pierce', name: 'Perfurar [4]', sp: 18, mult: 2.6, level: 0, max: 5, reqJob: 'Cavaleiro', desc: 'Estocada tripla devastadora (Requer Cavaleiro).' },
+        { id: 'bowling', name: 'Impacto de Tyr [5]', sp: 28, mult: 3.4, level: 0, max: 5, reqJob: 'Lorde', desc: 'Explosão massiva em cruz (Requer Lorde).' }
+    ];
+
+    const CARD_CATALOG = {
+        poring: { id: 'poring', name: 'Carta Poring', bonusTxt: '+2 SOR, +15% Crítico', crit: 15, luk: 2 },
+        goblin: { id: 'goblin', name: 'Carta Rei Goblin', bonusTxt: '+18 ATQ, +3 FOR', atk: 18, str: 3 },
+        hornet: { id: 'hornet', name: 'Carta Zangão Gigante', bonusTxt: '+12% ASPD, +2 AGI', aspd: 0.12 },
+        bigfoot: { id: 'bigfoot', name: 'Carta Pé-Grande', bonusTxt: '+15 DEF, +90 HP', def: 15, hp: 90 },
+        eddga: { id: 'eddga', name: 'Carta Eddga Tigre', bonusTxt: '+26 ATQ, +140 HP', atk: 26, hp: 140 },
+        pharaoh: { id: 'pharaoh', name: 'Carta Faraó Amon-Ra', bonusTxt: '+25% ASPD, +60 SP', aspd: 0.25, sp: 60 },
+        isis: { id: 'isis', name: 'Carta Ísis Rainha', bonusTxt: '+24 ATQ, +10% Crítico', atk: 24, crit: 10 },
+        kraken: { id: 'kraken', name: 'Carta Kraken Abissal', bonusTxt: '+28 DEF, +160 HP', def: 28, hp: 160 },
+        doppel: { id: 'doppel', name: 'Carta Doppelganger', bonusTxt: '+35% ASPD, +25 ATQ', aspd: 0.35, atk: 25 },
+        baphomet: { id: 'baphomet', name: 'Carta Bafomé', bonusTxt: '+40 ATQ, +18% Crítico', atk: 40, crit: 18 },
+        storm: { id: 'storm', name: 'Carta Cav. Tempestade', bonusTxt: '+22 DEF, +120 HP', def: 22, hp: 120 },
+        owl: { id: 'owl', name: 'Carta Barão Coruja', bonusTxt: '+32 ATQ, +80 SP', atk: 32, sp: 80 },
+        thanatos: { id: 'thanatos', name: 'Carta Rei Thanatos', bonusTxt: '+55 ATQ, +22% Crítico', atk: 55, crit: 22 }
+    };
+
+    const BIOME_TIERS = [
+        {
+            name: 'Campos de Prontera', weather: 'prontera_field', ground: 0x4d7c0f, prop: 0x166534,
+            freqs: [293.7, 369.9, 440.0, 587.3],
+            mobs: [
+                { type: 'poring', name: 'Poring', baseHp: 50, baseAtk: 8, color: '#f472b6', card: 'poring' },
+                { type: 'lunatic', name: 'Lunático', baseHp: 65, baseAtk: 10, color: '#f8fafc', card: null },
+                { type: 'goblin', name: 'Goblin', baseHp: 90, baseAtk: 14, color: '#4ade80', card: null }
+            ],
+            boss: { type: 'goblin_king', name: 'Rei Goblin [MVP]', baseHp: 320, baseAtk: 28, color: '#eab308', card: 'goblin' }
+        },
+        {
+            name: 'Floresta de Payon', weather: 'prontera_field', ground: 0x365314, prop: 0x15803d,
+            freqs: [261.6, 329.6, 392.0, 493.9],
+            mobs: [
+                { type: 'hornet', name: 'Zangão', baseHp: 115, baseAtk: 18, color: '#facc15', card: 'hornet' },
+                { type: 'spore', name: 'Esporo Venenoso', baseHp: 135, baseAtk: 21, color: '#a855f7', card: null },
+                { type: 'bigfoot', name: 'Pé-Grande', baseHp: 175, baseAtk: 25, color: '#92400e', card: 'bigfoot' }
+            ],
+            boss: { type: 'eddga', name: 'Eddga Tigre [MVP]', baseHp: 540, baseAtk: 42, color: '#f97316', card: 'eddga' }
+        },
+        {
+            name: 'Deserto de Morroc', weather: 'morroc_desert', ground: 0xb45309, prop: 0xd97706,
+            freqs: [220.0, 261.6, 329.6, 415.3],
+            mobs: [
+                { type: 'scorpion', name: 'Escorpião', baseHp: 195, baseAtk: 29, color: '#ea580c', card: null },
+                { type: 'peco_wild', name: 'Peco Selvagem', baseHp: 220, baseAtk: 32, color: '#eab308', card: null },
+                { type: 'sandman', name: 'Arenoso', baseHp: 255, baseAtk: 36, color: '#d97706', card: null }
+            ],
+            boss: { type: 'pharaoh', name: 'Faraó Amon-Ra [MVP]', baseHp: 820, baseAtk: 56, color: '#f59e0b', card: 'pharaoh' }
+        },
+        {
+            name: 'Pirâmide & Esfinge', weather: 'morroc_desert', ground: 0x92400e, prop: 0xf59e0b,
+            freqs: [196.0, 246.9, 293.7, 369.9],
+            mobs: [
+                { type: 'mummy', name: 'Múmia Antiga', baseHp: 310, baseAtk: 42, color: '#e2e8f0', card: null },
+                { type: 'isis', name: 'Serpente Ísis', baseHp: 350, baseAtk: 48, color: '#10b981', card: 'isis' },
+                { type: 'anubis', name: 'Guardião Anúbis', baseHp: 410, baseAtk: 54, color: '#1e3a8a', card: null }
+            ],
+            boss: { type: 'osiris', name: 'Osíris Imortal [MVP]', baseHp: 1180, baseAtk: 74, color: '#a855f7', card: 'isis' }
+        },
+        {
+            name: 'Ilha Submersa de Byalan', weather: 'lutie_snow', ground: 0x0e7490, prop: 0x06b6d4,
+            freqs: [293.7, 349.2, 440.0, 523.2],
+            mobs: [
+                { type: 'vadon', name: 'Caranguejo Vadon', baseHp: 460, baseAtk: 60, color: '#ef4444', card: null },
+                { type: 'merman', name: 'Tritão Guerreiro', baseHp: 520, baseAtk: 66, color: '#0284c7', card: null },
+                { type: 'marc', name: 'Cavalo-Marinho', baseHp: 580, baseAtk: 72, color: '#38bdf8', card: null }
+            ],
+            boss: { type: 'kraken', name: 'Kraken Abissal [MVP]', baseHp: 1650, baseAtk: 92, color: '#0ea5e9', card: 'kraken' }
+        },
+        {
+            name: 'Caverna de Geffen', weather: 'glast_heim', ground: 0x312e81, prop: 0x6366f1,
+            freqs: [185.0, 220.0, 277.2, 329.6],
+            mobs: [
+                { type: 'nightmare', name: 'Pesadelo Sombrio', baseHp: 640, baseAtk: 78, color: '#4f46e5', card: null },
+                { type: 'ghoul', name: 'Carniçal', baseHp: 710, baseAtk: 84, color: '#15803d', card: null },
+                { type: 'marionette', name: 'Marionete Maldita', baseHp: 780, baseAtk: 90, color: '#f43f5e', card: null }
+            ],
+            boss: { type: 'doppel', name: 'Doppelganger [MVP]', baseHp: 2150, baseAtk: 112, color: '#ef4444', card: 'doppel' }
+        },
+        {
+            name: 'Montanha Mjolnir', weather: 'prontera_field', ground: 0x3f6212, prop: 0x84cc16,
+            freqs: [246.9, 311.1, 369.9, 466.2],
+            mobs: [
+                { type: 'argiope', name: 'Centopeia Argiope', baseHp: 860, baseAtk: 96, color: '#65a30d', card: null },
+                { type: 'mantis', name: 'Louva-a-Deus', baseHp: 940, baseAtk: 104, color: '#16a34a', card: null },
+                { type: 'gargoyle', name: 'Gárgula de Pedra', baseHp: 1040, baseAtk: 112, color: '#64748b', card: null }
+            ],
+            boss: { type: 'baphomet', name: 'Bafomé [MVP]', baseHp: 2800, baseAtk: 136, color: '#b91c1c', card: 'baphomet' }
+        },
+        {
+            name: 'Geleira de Lutie', weather: 'lutie_snow', ground: 0xbae6fd, prop: 0x0284c7,
+            freqs: [329.6, 392.0, 493.9, 659.3],
+            mobs: [
+                { type: 'yeti', name: 'Golem de Gelo', baseHp: 1150, baseAtk: 120, color: '#38bdf8', card: null },
+                { type: 'sasquatch', name: 'Sasquatch', baseHp: 1260, baseAtk: 128, color: '#e2e8f0', card: null },
+                { type: 'hatii_cub', name: 'Lobo Glacial', baseHp: 1380, baseAtk: 136, color: '#7dd3fc', card: null }
+            ],
+            boss: { type: 'storm_knight', name: 'Cav. Tempestade [MVP]', baseHp: 3600, baseAtk: 162, color: '#2563eb', card: 'storm' }
+        },
+        {
+            name: 'Torre do Relógio', weather: 'glast_heim', ground: 0x451a03, prop: 0xd97706,
+            freqs: [174.6, 207.7, 261.6, 311.1],
+            mobs: [
+                { type: 'alarm', name: 'Alarme Mecânico', baseHp: 1520, baseAtk: 146, color: '#fbbf24', card: null },
+                { type: 'clock', name: 'Guardião do Tempo', baseHp: 1680, baseAtk: 156, color: '#b45309', card: null },
+                { type: 'owl_duke', name: 'Duque Coruja', baseHp: 1850, baseAtk: 168, color: '#7c3aed', card: 'owl' }
+            ],
+            boss: { type: 'time_holder', name: 'Senhor do Tempo [MVP]', baseHp: 4600, baseAtk: 195, color: '#f59e0b', card: 'owl' }
+        },
+        {
+            name: 'Abismo de Glast Heim', weather: 'glast_heim', ground: 0x1e1b4b, prop: 0x4c1d95,
+            freqs: [146.8, 174.6, 220.0, 277.2],
+            mobs: [
+                { type: 'wraith', name: 'Espectro Sombrio', baseHp: 2050, baseAtk: 180, color: '#a855f7', card: null },
+                { type: 'raydric', name: 'Cavaleiro Raydric', baseHp: 2280, baseAtk: 195, color: '#334155', card: null },
+                { type: 'abysmal', name: 'Cavaleiro do Abismo', baseHp: 2550, baseAtk: 212, color: '#be123c', card: null }
+            ],
+            boss: { type: 'thanatos', name: 'Rei Thanatos [MVP]', baseHp: 6200, baseAtk: 245, color: '#ec4899', card: 'thanatos' }
+        }
+    ];
+
+    const REGIONS = {
+        oakhaven: {
+            id: 'oakhaven', floor: 0, name: 'Aldeia de Oakhaven', recLvl: 'Vila Segura', groundColor: 0x3f6212, propColor: 0x15803d,
+            weatherId: 'oakhaven', bgmFreqs: [261.6, 329.6, 392.0, 523.2],
+            portals: [{ x: 0, z: -44, target: 'floor_1', arrival: { x: 0, z: 36 }, label: 'Norte: Fase 1 - Campos de Prontera' }],
+            mobs: [],
+            npcs: [
+                { id: 'garrick', name: 'Comandante Garrick', role: 'Mestre de Classe & Peco-Peco', x: -6, z: -8, color: '#f59e0b', badge: '!' },
+                { id: 'elena', name: 'Sacerdotisa Elena', role: 'Poções & Asas de Mosca', x: 7, z: -6, color: '#38bdf8', badge: '+' },
+                { id: 'borin', name: 'Ferreiro Borin', role: 'Forja, Escudo & Refino', x: -8, z: 6, color: '#fb923c', badge: '⚒️' },
+                { id: 'kafra1', name: 'Kafra Sofia', role: 'Armazém & Teleporte', x: 8, z: 6, color: '#c084fc', badge: 'K' }
+            ]
+        }
+    };
+
+    for (let f = 1; f <= 100; f++) {
+        const tierIdx = Math.floor((f - 1) / 10);
+        const subFloor = ((f - 1) % 10) + 1;
+        const tier = BIOME_TIERS[tierIdx];
+        const scale = 1 + (subFloor - 1) * 0.14;
+        const isBossFloor = subFloor % 5 === 0 || f === 100;
+
+        const portals = [
+            {
+                x: 0, z: 44,
+                target: f === 1 ? 'oakhaven' : `floor_${f - 1}`,
+                arrival: { x: 0, z: -35 },
+                label: f === 1 ? 'Sul: Aldeia de Oakhaven' : `Sul: Fase ${f - 1}`
+            }
+        ];
+        if (f < 100) {
+            portals.push({
+                x: 0, z: -44,
+                target: `floor_${f + 1}`,
+                arrival: { x: 0, z: 36 },
+                label: `Norte: Fase ${f + 1}`
+            });
+        }
+
+        const mobs = tier.mobs.map((m, idx) => ({
+            type: m.type,
+            name: `${m.name} [F${f}]`,
+            hp: Math.round(m.baseHp * scale),
+            atk: Math.round(m.baseAtk * scale),
+            exp: Math.round((16 + f * 7) * (1 + idx * 0.2)),
+            zeny: Math.round((12 + f * 5) * (1 + idx * 0.2)),
+            color: m.color,
+            card: m.card,
+            count: idx === 0 ? 4 : 3
+        }));
+
+        if (isBossFloor) {
+            mobs.push({
+                type: tier.boss.type,
+                name: `${tier.boss.name} [Fase ${f}]`,
+                hp: Math.round(tier.boss.baseHp * scale),
+                atk: Math.round(tier.boss.baseAtk * scale),
+                exp: Math.round(140 + f * 35),
+                zeny: Math.round(110 + f * 28),
+                color: tier.boss.color,
+                card: tier.boss.card,
+                isMvp: true,
+                count: 1
+            });
+        }
+
+        const npcs = [];
+        if (f % 10 === 1) {
+            npcs.push({ id: `kafra_f${f}`, name: `Kafra Posto ${f}`, role: 'Cura & Armazém de Campo', x: 8, z: 26, color: '#c084fc', badge: 'K' });
+        }
+
+        REGIONS[`floor_${f}`] = {
+            id: `floor_${f}`,
+            floor: f,
+            tierIdx,
+            name: `F${f}: ${tier.name} (${subFloor}/10)`,
+            recLvl: `Fase ${f}`,
+            groundColor: tier.ground,
+            propColor: tier.prop,
+            weatherId: tier.weather,
+            bgmFreqs: tier.freqs,
+            portals,
+            mobs,
+            npcs
+        };
+    }
+
+    // --- 2. ESTADO DO JOGADOR & SAVE AUTOMÁTICO ---
+    const player = {
+        x: 0, z: 16, targetX: null, targetZ: null, facingAngle: 0,
+        level: 1, exp: 0, maxExp: 50, zeny: 80, storageZeny: 0, storagePotions: 0,
+        maxFloorReached: 1,
+        jobClass: 'Espadachim', hasPeco: false, isMounted: false,
+        hasShield: false, shieldRefine: 0,
+        hasArmor: false, armorRefine: 0,
+        furyTimer: 0, auraTimer: 0, auraCooldown: 0, regenTimer: 0,
+        hp: 150, maxHp: 150, sp: 60, maxSp: 60,
+        statPoints: 3, skillPoints: 1,
+        stats: { str: 5, agi: 5, vit: 5, int: 2, dex: 4, luk: 3 },
+        weaponIdx: 0,
+        weaponRefines: { hammer: 0, sword: 0, axe: 0, spear: 0, claymore: 0, halberd: 0, thanatos_blade: 0 },
+        potionsRed: 3, potionsBlue: 2, potionsFury: 1, flyWings: 2,
+        ownedCards: [], equippedCards: [],
+        kills: {}, questStep: 0, atkTimer: 0, targetEnemy: null
+    };
+
+    function saveGame() {
+        try {
+            const payload = {
+                level: player.level, exp: player.exp, maxExp: player.maxExp,
+                zeny: player.zeny, storageZeny: player.storageZeny,
+                maxFloorReached: player.maxFloorReached,
+                jobClass: player.jobClass, hasPeco: player.hasPeco, isMounted: player.isMounted,
+                hasShield: player.hasShield, shieldRefine: player.shieldRefine,
+                hasArmor: player.hasArmor, armorRefine: player.armorRefine,
+                statPoints: player.statPoints, skillPoints: player.skillPoints,
+                stats: player.stats, weaponIdx: player.weaponIdx,
+                weaponRefines: player.weaponRefines,
+                unlockedWeapons: WEAPONS.map(w => w.unlocked),
+                skillLevels: SKILLS.map(s => s.level),
+                potionsRed: player.potionsRed, potionsBlue: player.potionsBlue,
+                potionsFury: player.potionsFury, flyWings: player.flyWings,
+                ownedCards: player.ownedCards, equippedCards: player.equippedCards,
+                kills: player.kills
+            };
+            localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+    }
+
+    function loadGame() {
+        try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            Object.assign(player, {
+                level: data.level ?? 1, exp: data.exp ?? 0, maxExp: data.maxExp ?? 50,
+                zeny: data.zeny ?? 80, storageZeny: data.storageZeny ?? 0,
+                maxFloorReached: data.maxFloorReached ?? 1,
+                jobClass: data.jobClass ?? 'Espadachim',
+                hasPeco: !!data.hasPeco, isMounted: !!data.isMounted,
+                hasShield: !!data.hasShield, shieldRefine: data.shieldRefine ?? 0,
+                hasArmor: !!data.hasArmor, armorRefine: data.armorRefine ?? 0,
+                statPoints: data.statPoints ?? 3, skillPoints: data.skillPoints ?? 1,
+                stats: data.stats ?? player.stats,
+                weaponIdx: data.weaponIdx ?? 0,
+                weaponRefines: { ...player.weaponRefines, ...(data.weaponRefines || {}) },
+                potionsRed: data.potionsRed ?? 3, potionsBlue: data.potionsBlue ?? 2,
+                potionsFury: data.potionsFury ?? 1, flyWings: data.flyWings ?? 2,
+                ownedCards: Array.isArray(data.ownedCards) ? data.ownedCards : [],
+                equippedCards: Array.isArray(data.equippedCards) ? data.equippedCards : [],
+                kills: data.kills || {}
+            });
+            if (Array.isArray(data.unlockedWeapons)) {
+                data.unlockedWeapons.forEach((u, idx) => { if (WEAPONS[idx]) WEAPONS[idx].unlocked = !!u; });
+            }
+            if (Array.isArray(data.skillLevels)) {
+                data.skillLevels.forEach((lvl, idx) => { if (SKILLS[idx]) SKILLS[idx].level = lvl; });
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    const hasSavedRun = loadGame();
+    if (hasSavedRun) {
+        const startBtn = document.getElementById('btn-start-game');
+        if (startBtn) startBtn.textContent = `⚔️ Continuar Jornada (Nv.${player.level} • Fase ${player.maxFloorReached})`;
+    }
+
+    let currentRegionId = 'oakhaven';
+    let gameStarted = false;
+    let warpCooldown = 0;
+    let sfxEnabled = true, bgmEnabled = true;
+
+    // --- 3. SISTEMA DE ÁUDIO PROCEDURAL (SFX & BGM) ---
+    let audioCtx = null, bgmStep = 0;
+    function ensureAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, dur = 0.12, type = 'triangle', vol = 0.08) {
+        if (!sfxEnabled) return;
+        try {
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+    }
+    const sfx = {
+        click: () => playTone(520, 0.06, 'sine', 0.06),
+        hit: () => playTone(165, 0.09, 'sawtooth', 0.09),
+        crit: () => { playTone(740, 0.1, 'triangle', 0.11); setTimeout(() => playTone(980, 0.14, 'triangle', 0.1), 50); },
+        coin: () => { playTone(920, 0.08, 'sine', 0.07); setTimeout(() => playTone(1240, 0.12, 'sine', 0.07), 60); },
+        lvl: () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'triangle', 0.09), i * 75)); }
+    };
+    setInterval(() => {
+        if (!gameStarted || !bgmEnabled) return;
+        const reg = REGIONS[currentRegionId];
+        if (!reg || !reg.bgmFreqs) return;
+        const freq = reg.bgmFreqs[bgmStep % reg.bgmFreqs.length];
+        bgmStep++;
+        try {
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.022, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.55);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.58);
+        } catch (e) {}
+    }, 650);
+
+    // --- 4. CENA THREE.JS, CÂMERA & ILUMINAÇÃO ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x172536, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.getElementById('game-container').appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xcfe5ff, 0x24312c, 0.95);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffedcf, 1.05);
+    dirLight.position.set(24, 38, 22);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(1024, 1024);
+    dirLight.shadow.camera.left = -54;
+    dirLight.shadow.camera.right = 54;
+    dirLight.shadow.camera.top = 54;
+    dirLight.shadow.camera.bottom = -54;
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 120;
+    dirLight.shadow.bias = -0.00025;
+    dirLight.shadow.camera.updateProjectionMatrix();
+    scene.add(dirLight);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    function applyRegionLook(reg) {
+        const looks = {
+            oakhaven: { sky: 0x1b3038, light: 0xffe4b5, ground: 0x304436 },
+            prontera_field: { sky: 0x253745, light: 0xffedcf, ground: 0x334237 },
+            morroc_desert: { sky: 0x463331, light: 0xffd39a, ground: 0x46352c },
+            lutie_snow: { sky: 0x244155, light: 0xd9efff, ground: 0x344956 },
+            glast_heim: { sky: 0x252640, light: 0xd6c9ff, ground: 0x29283b }
+        };
+        const look = looks[reg.weatherId] || looks.prontera_field;
+        scene.background.setHex(look.sky);
+        scene.fog.color.setHex(look.sky);
+        hemiLight.color.setHex(look.light);
+        hemiLight.groundColor.setHex(look.ground);
+        dirLight.color.setHex(look.light);
+    }
+
+    function createGroundMesh(reg) {
+        const geometry = new THREE.PlaneGeometry(100, 100, 24, 24).rotateX(-Math.PI / 2);
+        const colors = [];
+        const positions = geometry.attributes.position;
+        const base = new THREE.Color(reg.groundColor);
+        for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i), z = positions.getZ(i);
+            const broad = Math.sin(x * 0.19 + z * 0.11) * 0.035 + Math.cos(z * 0.17 - x * 0.08) * 0.025;
+            const edge = Math.max(Math.abs(x), Math.abs(z)) / 50;
+            const shade = 0.96 + broad - edge * 0.07;
+            colors.push(base.r * shade, base.g * shade, base.b * shade);
+        }
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        const material = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96 });
+        const ground = new THREE.Mesh(geometry, material);
+        ground.receiveShadow = true;
+        return ground;
+    }
+
+    function enableSoftShadows(root) {
+        root.traverse(object => {
+            if (!object.isMesh || object.material?.isMeshBasicMaterial) return;
+            const bounds = new THREE.Box3().setFromObject(object);
+            const size = bounds.getSize(new THREE.Vector3());
+            const isSmallDetail = Math.max(size.x, size.y, size.z) < 0.7;
+            const isTransparent = Array.isArray(object.material)
+                ? object.material.some(material => material.transparent)
+                : object.material.transparent;
+            object.castShadow = !isSmallDetail && !isTransparent;
+            object.receiveShadow = true;
+        });
+    }
+
+    let camAngle = 0, camDist = 20, camHeight = 15;
+    let isOrbiting = false, lastMouseX = 0;
+    let obstacles = [], warpPortals = [], npcs = [], enemies = [], drops = [], mvpWarnings = [], floatTexts = [];
+    let fountainWater = null, weatherSystem = null, swingTimer = 0;
+
+    // --- 5. MODELOS 3D ARTICULADOS (HERÓI, PECO-PECO, MONSTROS E NPCS) ---
+    function makeLabelSprite(text, bg = 'rgba(15,23,42,0.85)', fg = '#ffffff') {
+        const c = document.createElement('canvas'); c.width = 380; c.height = 56;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(20, 8, 340, 40, 12);
+        ctx.fill();
+        ctx.font = 'bold 21px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = fg;
+        ctx.fillText(text, 190, 35);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        sp.scale.set(4.6, 0.68, 1);
+        return sp;
+    }
+
+    function buildWeaponMesh(weaponId, refineLevel = 0) {
+        const g = new THREE.Group();
+        const metalMat = new THREE.MeshStandardMaterial({
+            color: weaponId === 'thanatos_blade' ? 0xc084fc : weaponId === 'halberd' ? 0xfde047 : weaponId === 'claymore' ? 0xf97316 : 0xe2e8f0,
+            metalness: 0.65,
+            roughness: 0.25,
+            emissive: refineLevel > 0 ? (refineLevel >= 5 ? 0xf59e0b : 0x38bdf8) : 0x000000,
+            emissiveIntensity: refineLevel * 0.14
+        });
+        const woodMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+
+        if (weaponId === 'hammer') {
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 8), woodMat);
+            shaft.position.y = 0.45;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.34), metalMat);
+            head.position.y = 1.05;
+            g.add(shaft, head);
+        } else if (weaponId === 'axe') {
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.45, 8), woodMat);
+            shaft.position.y = 0.5;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.08), metalMat);
+            blade.position.set(0.2, 1.05, 0);
+            g.add(shaft, blade);
+        } else if (weaponId === 'spear' || weaponId === 'halberd') {
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 8), woodMat);
+            shaft.position.y = 0.7;
+            const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 8), metalMat);
+            tip.position.y = 1.95;
+            g.add(shaft, tip);
+        } else {
+            const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), woodMat);
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.12), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+            guard.position.y = 0.18;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35, 0.05), metalMat);
+            blade.position.y = 0.88;
+            g.add(hilt, guard, blade);
+        }
+        g.rotation.x = Math.PI / 3;
+        return g;
+    }
+
+    function createPlayerRig() {
+        const root = new THREE.Group();
+
+        // Montaria Peco-Peco 3D
+        const pecoGroup = new THREE.Group();
+        const pecoMat = new THREE.MeshLambertMaterial({ color: 0xeab308 });
+        const pecoBody = new THREE.Mesh(new THREE.SphereGeometry(0.72, 22, 16), pecoMat);
+        pecoBody.scale.set(0.72, 0.58, 1.08);
+        pecoBody.position.y = 0.92;
+        const pecoNeck = new THREE.Group();
+        pecoNeck.position.set(0, 1.15, 0.55);
+        const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.72, 12), new THREE.MeshLambertMaterial({ color: 0xfde047 }));
+        neckMesh.position.y = 0.32;
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 14), new THREE.MeshLambertMaterial({ color: 0xfde047 }));
+        headMesh.scale.set(0.9, 0.78, 1.1);
+        headMesh.position.set(0, 0.72, 0.1);
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 6), new THREE.MeshLambertMaterial({ color: 0xf97316 }));
+        beak.rotation.x = Math.PI / 2;
+        beak.position.set(0, 0.68, 0.45);
+        const crest = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 7), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        crest.position.set(0, 0.96, 0.05);
+        const pecoEyeMat = new THREE.MeshBasicMaterial({ color: 0x172033 });
+        const pecoEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), pecoEyeMat);
+        pecoEyeL.position.set(-0.17, 0.77, 0.26);
+        const pecoEyeR = pecoEyeL.clone();
+        pecoEyeR.position.x = 0.17;
+        pecoNeck.add(neckMesh, headMesh, beak, crest, pecoEyeL, pecoEyeR);
+
+        const legMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
+        const pecoLeftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.62, 9), legMat);
+        pecoLeftLeg.position.set(-0.28, 0.32, 0);
+        const pecoRightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.62, 9), legMat);
+        pecoRightLeg.position.set(0.28, 0.32, 0);
+        pecoGroup.add(pecoBody, pecoNeck, pecoLeftLeg, pecoRightLeg);
+        pecoGroup.visible = false;
+        root.add(pecoGroup);
+
+        // Cavaleiro 3D Articulado
+        const rider = new THREE.Group();
+        rider.position.y = 0.85;
+
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.45, roughness: 0.35 });
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), armorMat);
+        torso.scale.set(0.78, 0.96, 0.56);
+        torso.position.y = 0.45;
+        rider.add(torso);
+
+        // Capa Vermelha
+        const cape = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.56, 1.05, 14, 1, true), new THREE.MeshLambertMaterial({ color: 0x991b1b, side: THREE.DoubleSide }));
+        cape.position.set(0, 0.42, -0.28);
+        cape.rotation.x = 0.16;
+        rider.add(cape);
+
+        // Cabeça & Barba
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 20, 14), new THREE.MeshLambertMaterial({ color: 0xfcd34d }));
+        head.position.y = 1.18;
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+        hair.position.y = 1.38;
+        const beard = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 10), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+        beard.scale.set(1.0, 0.55, 0.72);
+        beard.position.set(0, 1.02, 0.14);
+        const faceEyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), faceEyeMat);
+        eyeL.position.set(-0.09, 1.2, 0.285);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.09;
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+        nose.position.set(0, 1.13, 0.3);
+        rider.add(head, hair, beard, eyeL, eyeR, nose);
+
+        // Pernas
+        const pLegMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.68, 10), pLegMat);
+        leftLeg.position.set(-0.2, -0.32, 0);
+        const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.68, 10), pLegMat);
+        rightLeg.position.set(0.2, -0.32, 0);
+        rider.add(leftLeg, rightLeg);
+
+        // Braço Esquerdo + Escudo Cruzado
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-0.52, 0.75, 0);
+        const lArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.62, 10), armorMat);
+        lArmMesh.position.y = -0.25;
+        leftArm.add(lArmMesh);
+
+        const shieldMesh = new THREE.Group();
+        const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.58), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.4, roughness: 0.3 }));
+        const sCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.12), new THREE.MeshLambertMaterial({ color: 0xfde047 }));
+        const sCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.36), new THREE.MeshLambertMaterial({ color: 0xfde047 }));
+        shieldMesh.add(sBody, sCrossV, sCrossH);
+        shieldMesh.position.set(-0.16, -0.32, 0.12);
+        shieldMesh.visible = false;
+        leftArm.add(shieldMesh);
+        rider.add(leftArm);
+
+        // Braço Direito + Arma
+        const rightArm = new THREE.Group();
+        rightArm.position.set(0.52, 0.75, 0);
+        const rArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.62, 10), armorMat);
+        rArmMesh.position.y = -0.25;
+        rightArm.add(rArmMesh);
+        const weaponHolder = new THREE.Group();
+        weaponHolder.position.set(0, -0.52, 0.15);
+        rightArm.add(weaponHolder);
+        rider.add(rightArm);
+
+        root.add(rider);
+        scene.add(root);
+        return { root, rider, pecoGroup, pecoNeck, pecoLeftLeg, pecoRightLeg, leftLeg, rightLeg, leftArm, rightArm, cape, shieldMesh, weaponHolder };
+    }
+
+    const playerRig = createPlayerRig();
+    enableSoftShadows(playerRig.root);
+
+    function refreshPlayerSprite() {
+        if (!playerRig) return;
+        const w = WEAPONS[player.weaponIdx];
+        const ref = player.weaponRefines[w.id] || 0;
+        playerRig.pecoGroup.visible = player.isMounted;
+        playerRig.leftLeg.visible = !player.isMounted;
+        playerRig.rightLeg.visible = !player.isMounted;
+        playerRig.shieldMesh.visible = player.hasShield;
+        while (playerRig.weaponHolder.children.length) playerRig.weaponHolder.remove(playerRig.weaponHolder.children[0]);
+        playerRig.weaponHolder.add(buildWeaponMesh(w.id, ref));
+    }
+
+    function createMonsterRig(type, colorHex, isMvp = false) {
+        const root = new THREE.Group();
+        const sc = isMvp ? 1.55 : 1.0;
+        const mat = new THREE.MeshLambertMaterial({ color: colorHex });
+        let height = 2.0 * sc, extraPart = null, leftLeg = null, rightLeg = null, leftArm = null, rightArm = null;
+        const wings = [];
+
+        if (type === 'poring') {
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.72 * sc, 16, 12), new THREE.MeshLambertMaterial({ color: colorHex, transparent: true, opacity: 0.88 }));
+            body.position.y = 0.62 * sc;
+            const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const eyeDark = new THREE.MeshBasicMaterial({ color: 0x172033 });
+            [-1, 1].forEach(side => {
+                const white = new THREE.Mesh(new THREE.SphereGeometry(0.105 * sc, 10, 8), eyeWhite);
+                white.position.set(side * 0.22 * sc, 0.15 * sc, 0.61 * sc);
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.055 * sc, 8, 6), eyeDark);
+                pupil.position.set(side * 0.22 * sc, 0.14 * sc, 0.69 * sc);
+                body.add(white, pupil);
+            });
+            const shine = new THREE.Mesh(new THREE.SphereGeometry(0.11 * sc, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
+            shine.position.set(-0.22 * sc, 0.34 * sc, 0.48 * sc);
+            body.add(shine);
+            root.add(body);
+            extraPart = body;
+            height = 1.45 * sc;
+        } else {
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.62 * sc, 20, 14), mat);
+            const slimType = /isis|marionette|owl|wraith|nightmare|serpent|merman/i.test(type);
+            const heavyType = /golem|anubis|baphomet|kraken|yeti|sasquatch|osiris/i.test(type);
+            body.scale.set(slimType ? 0.62 : heavyType ? 0.98 : 0.78, heavyType ? 1.12 : 1.0, 0.58);
+            body.position.y = 1.05 * sc;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.38 * sc, 16, 12), mat);
+            head.position.y = 1.82 * sc;
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x172033 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.095 * sc, 10, 8), eyeMat);
+            const eyeR = eyeL.clone();
+            eyeL.position.set(-0.14 * sc, 1.84 * sc, 0.31 * sc);
+            eyeR.position.set(0.14 * sc, 1.84 * sc, 0.31 * sc);
+            const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.042 * sc, 8, 6), pupilMat);
+            const pupilR = pupilL.clone();
+            pupilL.position.set(-0.14 * sc, 1.84 * sc, 0.39 * sc);
+            pupilR.position.set(0.14 * sc, 1.84 * sc, 0.39 * sc);
+            leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.15 * sc, 0.62 * sc, 9), mat);
+            leftLeg.position.set(-0.24 * sc, 0.34 * sc, 0);
+            rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.15 * sc, 0.62 * sc, 9), mat);
+            rightLeg.position.set(0.24 * sc, 0.34 * sc, 0);
+            leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * sc, 0.14 * sc, 0.62 * sc, 9), mat);
+            leftArm.position.set(-0.56 * sc, 1.05 * sc, 0);
+            rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * sc, 0.14 * sc, 0.62 * sc, 9), mat);
+            rightArm.position.set(0.56 * sc, 1.05 * sc, 0);
+            root.add(body, head, eyeL, eyeR, pupilL, pupilR, leftLeg, rightLeg, leftArm, rightArm);
+
+            if (/isis|gargoyle|owl|wraith|raydric|thanatos|storm|nightmare|marionette/i.test(type)) {
+                const wingMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(colorHex).multiplyScalar(0.72), side: THREE.DoubleSide });
+                [-1, 1].forEach(side => {
+                    const pivot = new THREE.Group();
+                    pivot.position.set(side * 0.52 * sc, 1.4 * sc, -0.25 * sc);
+                    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.52 * sc, 14, 10), wingMat);
+                    wing.scale.set(1.5, 0.65, 0.18);
+                    wing.position.x = side * 0.48 * sc;
+                    pivot.add(wing);
+                    root.add(pivot);
+                    wings.push({ pivot, side });
+                });
+            }
+
+            if (/baphomet|osiris|doppel|thanatos|anubis|abysmal/i.test(type)) {
+                const hornMat = new THREE.MeshLambertMaterial({ color: 0xe2c78e });
+                [-1, 1].forEach(side => {
+                    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.15 * sc, 0.62 * sc, 8), hornMat);
+                    horn.position.set(side * 0.3 * sc, 2.12 * sc, 0.02 * sc);
+                    horn.rotation.z = side * -0.5;
+                    root.add(horn);
+                });
+            }
+
+            if (isMvp) {
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(0.32 * sc, 0.45 * sc, 6), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+                crown.position.y = 2.32 * sc;
+                root.add(crown);
+            }
+            height = 2.25 * sc;
+        }
+
+        // Barra de HP 3D sobre o monstro
+        const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.4 * sc, 0.16), new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }));
+        hpBg.position.y = height + 0.25;
+        const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.34 * sc, 0.11), new THREE.MeshBasicMaterial({ color: isMvp ? 0xc084fc : 0xef4444, side: THREE.DoubleSide }));
+        hpFill.position.set(0, height + 0.25, 0.01);
+        root.add(hpBg, hpFill);
+
+        const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4 * sc, height + 0.4, 1.4 * sc), new THREE.MeshBasicMaterial({ visible: false }));
+        hitMesh.position.y = height * 0.5;
+        root.add(hitMesh);
+
+        return {
+            root, hitMesh, height, extraPart, leftLeg, rightLeg, leftArm, rightArm, wings,
+            updateHpBar: (hp, maxHp) => {
+                const ratio = Math.max(0.01, hp / maxHp);
+                hpFill.scale.x = ratio;
+                hpFill.position.x = -(1 - ratio) * 0.67 * sc;
+            }
+        };
+    }
+
+    function createNpcRig(colorHex, badgeTxt) {
+        const root = new THREE.Group();
+        const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.52, 1.45, 12), new THREE.MeshLambertMaterial({ color: colorHex }));
+        robe.position.y = 0.75;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+        head.position.y = 1.72;
+        root.add(robe, head);
+
+        const badgeSp = makeLabelSprite(badgeTxt, 'rgba(245,158,11,0.95)', '#0f172a');
+        badgeSp.scale.set(1.1, 0.45, 1);
+        badgeSp.position.y = 2.65;
+        root.add(badgeSp);
+
+        const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
+        hitMesh.position.y = 1.2;
+        root.add(hitMesh);
+        return { root, hitMesh, badgeSp };
+    }
+
+    // --- 6. AMBIENTAÇÃO, CLIMA E MARCADORES DE CHÃO ---
+    const clickMarker = new THREE.Mesh(
+        new THREE.RingGeometry(0.45, 0.72, 24).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide })
+    );
+    clickMarker.visible = false;
+    scene.add(clickMarker);
+
+    const dirRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.15, 32).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+    );
+    scene.add(dirRing);
+
+    const auraRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.25, 1.65, 36).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+    );
+    auraRing.visible = false;
+    scene.add(auraRing);
+
+    function addHouse(x, z, roofColor) {
+        const g = new THREE.Group();
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.88 });
+        const walls = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 3.8, 8), wallMat);
+        walls.position.y = 1.9;
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(4.25, 2.6, 8), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.82 }));
+        roof.position.y = 5.1;
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.9, 0.15), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+        door.position.set(0, 0.95, 3.04);
+        const doorFrame = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.08, 8, 16, Math.PI), new THREE.MeshLambertMaterial({ color: 0xfbbf24 }));
+        doorFrame.position.set(0, 1.87, 3.08);
+        const windowMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, emissive: 0x1d4ed8, emissiveIntensity: 0.22, roughness: 0.35 });
+        const windowL = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), windowMat);
+        windowL.scale.set(1, 1.2, 0.22);
+        windowL.position.set(-1.45, 2.1, 2.78);
+        const windowR = windowL.clone();
+        windowR.position.x = 1.45;
+        const footing = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.35, 0.3, 8), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+        footing.position.y = 0.15;
+        g.add(footing, walls, roof, door, doorFrame, windowL, windowR);
+        g.position.set(x, 0, z);
+        worldGroup.add(g);
+        obstacles.push({ x, z, r: 3.8 });
+    }
+
+    function addProp(x, z, colorHex, weatherId = 'oakhaven', tierIdx = 0) {
+        const g = new THREE.Group();
+        if (weatherId === 'morroc_desert') {
+            const cactusMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+            const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 2.8, 12), cactusMat);
+            cactus.position.y = 1.4;
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1.1, 10), cactusMat);
+            arm.position.set(0.45, 1.7, 0);
+            arm.rotation.z = -0.6;
+            const armBud = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), cactusMat);
+            armBud.position.set(0.72, 2.15, 0);
+            const flower = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfda4af }));
+            flower.position.set(0, 2.88, 0);
+            g.add(cactus, arm, armBud, flower);
+        } else if (weatherId === 'lutie_snow') {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.6, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+            trunk.position.y = 0.8;
+            const pineMat = new THREE.MeshLambertMaterial({ color: tierIdx === 4 ? 0x0e7490 : 0x1e7493 });
+            const lower = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.5, 10), pineMat);
+            lower.position.y = 2.25;
+            const upper = new THREE.Mesh(new THREE.ConeGeometry(1.35, 2.3, 10), new THREE.MeshLambertMaterial({ color: 0x38a3c0 }));
+            upper.position.y = 3.55;
+            const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.12, 1.35, 10), new THREE.MeshLambertMaterial({ color: 0xe0f2fe }));
+            snowCap.position.y = 4.05;
+            g.add(trunk, lower, upper, snowCap);
+        } else if (weatherId === 'glast_heim') {
+            const stoneMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 0.38, 10), stoneMat);
+            base.position.y = 0.19;
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 3.3, 10), stoneMat);
+            pillar.position.y = 1.9;
+            const capital = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.58, 0.42, 10), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+            capital.position.y = 3.72;
+            const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshBasicMaterial({ color: 0xc4b5fd }));
+            rune.position.y = 4.22;
+            g.add(base, pillar, capital, rune);
+        } else {
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 2.1, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+            trunk.position.y = 1.05;
+            const crownColor = tierIdx === 1 ? 0xf472b6 : colorHex;
+            const crownMat = new THREE.MeshLambertMaterial({ color: crownColor });
+            const crown = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 12), crownMat);
+            crown.scale.set(1.08, 0.94, 1.0);
+            crown.position.y = 3.0;
+            const crownLobe = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10), crownMat);
+            crownLobe.position.set(-0.82, 3.35, 0.25);
+            const crownLobe2 = crownLobe.clone();
+            crownLobe2.position.set(0.78, 3.28, -0.12);
+            const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), new THREE.MeshLambertMaterial({ color: 0x22c55e }));
+            bush.position.set(1.1, 0.45, 0.6);
+            g.add(trunk, crown, crownLobe, crownLobe2, bush);
+        }
+        g.position.set(x, 0, z);
+        worldGroup.add(g);
+        obstacles.push({ x, z, r: 1.05 });
+    }
+
+    function buildRegionLandmark(reg) {
+        const tier = reg?.tierIdx ?? 0;
+        const coords = [[-22, -22], [22, -22], [-24, 24], [24, 24]];
+
+        if (tier === 2 || tier === 3) {
+            // Pirâmides e Obeliscos Dourados em Morroc & Esfinge
+            coords.forEach(([x, z], idx) => {
+                if (idx % 2 === 0) {
+                    const pyr = new THREE.Mesh(new THREE.ConeGeometry(4.4, 5.2, 4), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+                    pyr.position.set(x, 2.6, z);
+                    pyr.rotation.y = Math.PI / 4;
+                    worldGroup.add(pyr);
+                    obstacles.push({ x, z, r: 3.4 });
+                } else {
+                    const obelisk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 6.2, 1.6), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+                    obelisk.position.set(x, 3.1, z);
+                    worldGroup.add(obelisk);
+                    obstacles.push({ x, z, r: 1.4 });
+                }
+            });
+        } else if (tier === 4 || tier === 7) {
+            // Cristais Gigantes na Ilha de Byalan & Geleira de Lutie
+            const crystalColor = tier === 4 ? 0x06b6d4 : 0x7dd3fc;
+            coords.forEach(([x, z]) => {
+                const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(2.4, 0), new THREE.MeshStandardMaterial({ color: crystalColor, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
+                crystal.position.set(x, 2.2, z);
+                worldGroup.add(crystal);
+                obstacles.push({ x, z, r: 2.0 });
+            });
+        } else if (tier === 5 || tier === 8 || tier === 9) {
+            // Pilares Góticos & Engrenagens em Geffen, Torre do Relógio e Glast Heim
+            const ruinColor = tier === 8 ? 0xb45309 : 0x334155;
+            coords.forEach(([x, z]) => {
+                const col = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.35, 5.8, 8), new THREE.MeshLambertMaterial({ color: ruinColor }));
+                col.position.set(x, 2.9, z);
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 2.8), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+                cap.position.set(x, 5.9, z);
+                worldGroup.add(col, cap);
+                obstacles.push({ x, z, r: 1.6 });
+            });
+        } else {
+            // Ruínas Antigas / Altares de Pedra nos Campos de Prontera, Payon e Mjolnir
+            coords.forEach(([x, z]) => {
+                const base = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.6, 8), new THREE.MeshLambertMaterial({ color: 0x78716c }));
+                base.position.set(x, 0.3, z);
+                const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+                stone.position.set(x, 1.4, z);
+                worldGroup.add(base, stone);
+                obstacles.push({ x, z, r: 2.1 });
+            });
+        }
+    }
+
+    function addGroundDetails(reg) {
+        // Cercas de madeira ao longo da estrada central
+        const fenceMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+        for (let fz = -38; fz <= 38; fz += 7.5) {
+            if (reg.floor && reg.floor % 2 === 1 && Math.abs(fz - 12) < 6) continue;
+            [-4.2, 4.2].forEach(fx => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 0.24), fenceMat);
+                post.position.set(fx, 0.55, fz);
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 7.2), fenceMat);
+                rail.position.set(fx, 0.78, fz);
+                worldGroup.add(post, rail);
+            });
+        }
+
+        // Flores, tufos de grama e pedras decorativas pelo campo
+        const isDesert = reg.weatherId === 'morroc_desert';
+        const isSnow = reg.weatherId === 'lutie_snow';
+        const isRuin = reg.weatherId === 'glast_heim';
+        const flowerColors = isSnow
+            ? [0xc4f1ff, 0x7dd3fc, 0xffffff, 0x93c5fd, 0xdbeafe]
+            : isDesert
+                ? [0xfde68a, 0xfca5a5, 0xfcd34d, 0xfda4af, 0xffedd5]
+                : isRuin
+                    ? [0xc4b5fd, 0xa78bfa, 0xf0abfc, 0x818cf8, 0xd8b4fe]
+                    : [0xfef08a, 0xf472b6, 0x38bdf8, 0xfb923c, 0xffffff];
+        for (let i = 0; i < 65; i++) {
+            const dx = (Math.random() - 0.5) * 88;
+            const dz = (Math.random() - 0.5) * 88;
+            if (Math.abs(dx) < 5.0) continue;
+            if (reg.floor && reg.floor % 2 === 1 && Math.abs(dz - 12) < 4.5) continue;
+
+            if (i % 4 === 0) {
+                const rockColor = isSnow ? 0xcbd5e1 : isDesert ? 0xc2a27b : isRuin ? 0x64748b : 0x64748b;
+                const rock = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.45 + Math.random() * 0.45, 1),
+                    new THREE.MeshLambertMaterial({ color: rockColor })
+                );
+                rock.position.set(dx, 0.25, dz);
+                worldGroup.add(rock);
+            } else if (isDesert) {
+                const duneStone = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.38 + Math.random() * 0.3, 12, 8),
+                    new THREE.MeshLambertMaterial({ color: i % 2 ? 0xd6b987 : 0xb99462 })
+                );
+                duneStone.scale.y = 0.4;
+                duneStone.position.set(dx, 0.15, dz);
+                worldGroup.add(duneStone);
+            } else if (isSnow || isRuin) {
+                const shard = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.25 + Math.random() * 0.22, 0),
+                    new THREE.MeshLambertMaterial({ color: isSnow ? flowerColors[i % flowerColors.length] : 0x8b7dbb })
+                );
+                shard.position.set(dx, 0.32, dz);
+                shard.rotation.y = Math.random() * Math.PI;
+                worldGroup.add(shard);
+            } else {
+                const tuft = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.45, 0.65, 7),
+                    new THREE.MeshLambertMaterial({ color: reg.propColor })
+                );
+                tuft.position.set(dx, 0.3, dz);
+                const bud = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.16, 6, 6),
+                    new THREE.MeshBasicMaterial({ color: flowerColors[i % flowerColors.length] })
+                );
+                bud.position.set(dx + 0.15, 0.55, dz - 0.1);
+                worldGroup.add(tuft, bud);
+            }
+        }
+    }
+
+    function buildRegionWeather(regionId) {
+        if (weatherSystem) {
+            worldGroup.remove(weatherSystem.points);
+            weatherSystem.points.geometry.dispose();
+            weatherSystem.points.material.dispose();
+            weatherSystem = null;
+        }
+        const cfg = {
+            oakhaven: { count: 90, color: 0xfef08a, size: 0.35, vx: 0.4, vy: 0.25, vz: 0.3, mode: 'float' },
+            prontera_field: { count: 110, color: 0xbef264, size: 0.35, vx: 0.7, vy: 0.2, vz: 0.4, mode: 'float' },
+            morroc_desert: { count: 160, color: 0xfbbf24, size: 0.32, vx: 4.5, vy: -0.4, vz: 1.4, mode: 'wind' },
+            lutie_snow: { count: 220, color: 0xffffff, size: 0.42, vx: 0.8, vy: -3.2, vz: 0.6, mode: 'fall' },
+            glast_heim: { count: 150, color: 0xc084fc, size: 0.38, vx: 0.3, vy: 1.4, vz: -0.3, mode: 'rise' }
+        }[regionId];
+        if (!cfg) return;
+        const positions = new Float32Array(cfg.count * 3);
+        for (let i = 0; i < cfg.count; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 90;
+            positions[i * 3 + 1] = 0.5 + Math.random() * 14;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({ color: cfg.color, size: cfg.size, transparent: true, opacity: 0.8 });
+        const points = new THREE.Points(geo, mat);
+        worldGroup.add(points);
+        weatherSystem = { points, cfg };
+    }
+
+    const botAI = {
+        active: false,
+        thinkTimer: 0,
+        state: 'Iniciando',
+        deaths: 0,
+        townTrips: 0,
+        skillsUsed: 0,
+        potionsUsed: 0,
+        feedback: 'Pronto para explorar Rune-Midgard!'
+    };
+
+    function runBotLogic(dt) {
+        if (!botAI.active || !gameStarted) return;
+        botAI.thinkTimer -= dt;
+        const d = getDerivedStats();
+
+        while (player.statPoints > 0) {
+            const order = ['str', 'agi', 'vit', 'str', 'luk', 'agi'];
+            const pick = order[(player.level + player.statPoints) % order.length];
+            player.stats[pick]++;
+            player.statPoints--;
+            renderStatButtons();
+        }
+
+        while (player.skillPoints > 0) {
+            const avail = SKILLS.find(sk => {
+                const locked = sk.reqJob && player.jobClass !== sk.reqJob && !(sk.reqJob === 'Cavaleiro' && player.jobClass === 'Lorde');
+                return !locked && sk.level < sk.max;
+            });
+            if (!avail) break;
+            avail.level++;
+            player.skillPoints--;
+        }
+
+        if (player.equippedCards.length < 2 && player.ownedCards.length > player.equippedCards.length) {
+            const unequipped = player.ownedCards.find(cid => !player.equippedCards.includes(cid));
+            if (unequipped) player.equippedCards.push(unequipped);
+        }
+
+        if (player.hp < d.maxHp * 0.5 && player.potionsRed > 0) {
+            usePotionRed();
+            botAI.potionsUsed++;
+        }
+        if (player.sp < d.maxSp * 0.3 && player.potionsBlue > 0) {
+            usePotionBlue();
+            botAI.potionsUsed++;
+        }
+        if (player.auraCooldown <= 0 && player.sp >= 15 && enemies.length > 0) {
+            activateBattleAura();
+        }
+        if (player.furyTimer <= 0 && player.potionsFury > 0 && enemies.some(e => e.isMvp)) {
+            usePotionFury();
+            botAI.potionsUsed++;
+        }
+
+        if (currentRegionId === 'oakhaven') {
+            botAI.state = 'Preparando na Vila';
+            if (player.jobClass === 'Espadachim' && player.level >= 10) {
+                player.jobClass = 'Cavaleiro'; player.skillPoints += 2;
+                addFloatText(player.x, 3.2, player.z, 'BOT: VIROU CAVALEIRO!', '#fde047');
+            } else if (player.jobClass === 'Cavaleiro' && player.level >= 20) {
+                player.jobClass = 'Lorde'; player.skillPoints += 3;
+                addFloatText(player.x, 3.2, player.z, 'BOT: VIROU LORDE!', '#fde047');
+            }
+            if (!player.hasPeco && player.level >= 10 && player.zeny >= 150) {
+                player.zeny -= 150; player.hasPeco = true; player.isMounted = true; refreshPlayerSprite();
+            }
+            for (let i = WEAPONS.length - 1; i > player.weaponIdx; i--) {
+                if (!WEAPONS[i].unlocked && player.zeny >= WEAPONS[i].price) {
+                    player.zeny -= WEAPONS[i].price;
+                    WEAPONS[i].unlocked = true;
+                    player.weaponIdx = i;
+                    refreshPlayerSprite();
+                    break;
+                }
+            }
+            if (!player.hasShield && player.zeny >= 140) {
+                player.zeny -= 140; player.hasShield = true; refreshPlayerSprite();
+            }
+            if (!player.hasArmor && player.zeny >= 240) {
+                player.zeny -= 240; player.hasArmor = true;
+            }
+            const curW = WEAPONS[player.weaponIdx];
+            const refCost = 60 + (player.weaponRefines[curW.id] || 0) * 55;
+            if (player.zeny >= refCost + 120 && (player.weaponRefines[curW.id] || 0) < 6) {
+                player.zeny -= refCost;
+                player.weaponRefines[curW.id] = (player.weaponRefines[curW.id] || 0) + 1;
+                refreshPlayerSprite();
+            }
+            while (player.potionsRed < 6 && player.zeny >= 25) { player.zeny -= 25; player.potionsRed++; }
+            while (player.potionsBlue < 4 && player.zeny >= 40) { player.zeny -= 40; player.potionsBlue++; }
+
+            if (player.hp < d.maxHp * 0.85) {
+                player.targetX = 0; player.targetZ = -10;
+                return;
+            }
+            if (player.maxFloorReached > 1 && Math.hypot(player.x, player.z + 44) > 4) {
+                enterRegion(`floor_${player.maxFloorReached}`, { x: 0, z: 28 });
+                return;
+            }
+            player.targetX = 0; player.targetZ = -44;
+            return;
+        }
+
+        if (player.hp < d.maxHp * 0.25 && player.potionsRed === 0) {
+            botAI.state = 'Recuando (Sem Poções)';
+            botAI.townTrips++;
+            enterRegion('oakhaven', { x: 0, z: 12 });
+            return;
+        }
+
+        if (drops.length > 0) {
+            botAI.state = 'Coletando Loot';
+            player.targetEnemy = null;
+            player.targetX = drops[0].x;
+            player.targetZ = drops[0].z;
+            return;
+        }
+
+        if (enemies.length > 0) {
+            botAI.state = 'Em Combate';
+            let nearest = enemies[0], bestDist = Infinity;
+            enemies.forEach(e => {
+                const dist = Math.hypot(e.x - player.x, e.z - player.z);
+                if (dist < bestDist) { bestDist = dist; nearest = e; }
+            });
+            player.targetEnemy = nearest;
+
+            if (bestDist < 5.5 && botAI.thinkTimer <= 0) {
+                botAI.thinkTimer = 1.4;
+                if (SKILLS[4].level > 0 && player.sp >= SKILLS[4].sp && enemies.length >= 2) { useSkill(4); botAI.skillsUsed++; }
+                else if (SKILLS[3].level > 0 && player.sp >= SKILLS[3].sp) { useSkill(3); botAI.skillsUsed++; }
+                else if (SKILLS[1].level > 0 && player.sp >= SKILLS[1].sp && enemies.length >= 2) { useSkill(1); botAI.skillsUsed++; }
+                else if (SKILLS[0].level > 0 && player.sp >= SKILLS[0].sp) { useSkill(0); botAI.skillsUsed++; }
+            }
+        } else {
+            const northPortal = warpPortals.find(p => p.z < 0);
+            if (northPortal) {
+                botAI.state = 'Avançando Andar ↑';
+                player.targetEnemy = null;
+                player.targetX = northPortal.x;
+                player.targetZ = northPortal.z;
+            }
+        }
+
+        const curFloor = REGIONS[currentRegionId]?.floor || 0;
+        if (botAI.deaths > 0) {
+            botAI.feedback = `Morri ${botAI.deaths}x até a Fase ${player.maxFloorReached}. Falta equipamento intermediário e poções mais fortes entre os andares.`;
+        } else if (curFloor >= 10 && !player.hasPeco) {
+            botAI.feedback = `Cheguei na Fase ${curFloor}! Preciso voltar à vila para virar Cavaleiro e alugar o Peco-Peco.`;
+        } else if (curFloor >= 5) {
+            botAI.feedback = `Combate fluido! Mas nas lutas de MVP (Fase ${curFloor}) seria ótimo ter teleporte rápido entre andares e mais variedade de golpes visuais.`;
+        } else {
+            botAI.feedback = `Farmando Fases iniciais com boa velocidade; coleta de drops em raio curto exige andar muito até cada moeda.`;
+        }
+    }
+
+    function spawnEnemy(mobCfg) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 14 + Math.random() * 24;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        const rig = createMonsterRig(mobCfg.type, mobCfg.color, mobCfg.isMvp);
+        enableSoftShadows(rig.root);
+        const attackTell = new THREE.Mesh(
+            new THREE.RingGeometry(0.72, 0.98, 28).rotateX(-Math.PI / 2),
+            new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false })
+        );
+        attackTell.position.y = 0.09;
+        attackTell.visible = false;
+        rig.root.add(attackTell);
+        rig.root.position.set(x, 0, z);
+        worldGroup.add(rig.root);
+
+        const lbl = makeLabelSprite(mobCfg.name, mobCfg.isMvp ? 'rgba(88,28,135,0.9)' : 'rgba(15,23,42,0.8)');
+        lbl.position.set(x, rig.height + 0.78, z);
+        worldGroup.add(lbl);
+
+        enemies.push({
+            ...mobCfg, maxHp: mobCfg.hp, x, z, homeX: x, homeZ: z,
+            rig, lbl, attackTell, attackWindup: 0, stunTimer: 0, atkTimer: 0, mvpSkillTimer: 6, wanderTimer: 2
+        });
+    }
+
+    function enterRegion(regionId, arrivalPos = null) {
+        currentRegionId = regionId;
+        const reg = REGIONS[regionId];
+        applyRegionLook(reg);
+        if (reg && reg.floor && reg.floor > player.maxFloorReached) {
+            player.maxFloorReached = reg.floor;
+        }
+        while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+        obstacles = []; warpPortals = []; npcs = []; enemies = []; drops = []; mvpWarnings = [];
+        fountainWater = null;
+        player.targetEnemy = null; player.targetX = null; player.targetZ = null;
+
+        const ground = createGroundMesh(reg);
+        worldGroup.add(ground);
+
+        const roadColor = reg.weatherId === 'morroc_desert' ? 0xa1815b
+            : reg.weatherId === 'lutie_snow' ? 0x839aa8
+                : reg.weatherId === 'glast_heim' ? 0x514b67 : 0x78716c;
+        const road = new THREE.Mesh(
+            new THREE.PlaneGeometry(6.5, 94).rotateX(-Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: roadColor, roughness: 0.92 })
+        );
+        road.position.y = 0.02;
+        worldGroup.add(road);
+        const pathEdgeMat = new THREE.MeshLambertMaterial({ color: reg.weatherId === 'morroc_desert' ? 0xd6b987 : reg.weatherId === 'lutie_snow' ? 0xcbd5e1 : 0x94a3b8 });
+        [-3.28, 3.28].forEach(x => {
+            const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 94).rotateX(-Math.PI / 2), pathEdgeMat);
+            edge.position.set(x, 0.035, 0);
+            worldGroup.add(edge);
+        });
+
+        if (regionId === 'oakhaven') {
+            const plaza = new THREE.Mesh(new THREE.CircleGeometry(15, 36).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
+            plaza.position.y = 0.03; worldGroup.add(plaza);
+            const fBase = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 1.1, 24), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+            fBase.position.y = 0.55; worldGroup.add(fBase);
+            fountainWater = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 1.25, 24), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+            fountainWater.position.y = 0.62; worldGroup.add(fountainWater);
+            obstacles.push({ x: 0, z: 0, r: 3.9 });
+
+            addHouse(-16, -12, 0xb91c1c);
+            addHouse(16, -12, 0x1d4ed8);
+            addHouse(-16, 12, 0xb45309);
+            addHouse(16, 12, 0x047857);
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                const px = Math.cos(a) * 32, pz = Math.sin(a) * 32;
+                if (Math.abs(px) < 7.5) continue;
+                addProp(px, pz, reg.propColor, 'oakhaven', 0);
+            }
+        } else {
+            if (reg.floor && reg.floor % 2 === 1) {
+                const river = new THREE.Mesh(new THREE.PlaneGeometry(100, 7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0284c7 }));
+                river.position.set(0, 0.03, 12); worldGroup.add(river);
+                const bridge = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.35, 8.5), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+                bridge.position.set(0, 0.18, 12); worldGroup.add(bridge);
+            }
+            buildRegionLandmark(reg);
+            addGroundDetails(reg);
+            for (let i = 0; i < 36; i++) {
+                const tx = (Math.random() - 0.5) * 86, tz = (Math.random() - 0.5) * 86;
+                if (Math.abs(tx) < 7.5) continue;
+                if (Math.hypot(tx, tz) < 10) continue;
+                if (reg.floor && reg.floor % 2 === 1 && Math.abs(tz - 12) < 5.5) continue;
+                addProp(tx, tz, reg.propColor, reg.weatherId, reg.tierIdx || 0);
+            }
+        }
+        buildRegionWeather(reg.weatherId || regionId);
+
+        reg.portals.forEach(p => {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(2.1, 2.8, 32).rotateX(-Math.PI / 2),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+            );
+            ring.position.set(p.x, 0.08, p.z);
+            worldGroup.add(ring);
+            const lbl = makeLabelSprite(p.label, 'rgba(3,105,161,0.9)', '#e0f2fe');
+            lbl.position.set(p.x, 3.2, p.z);
+            worldGroup.add(lbl);
+            warpPortals.push({ ...p, ring });
+        });
+
+        reg.npcs.forEach(n => {
+            const rig = createNpcRig(n.color, n.badge);
+            rig.root.position.set(n.x, 0, n.z);
+            worldGroup.add(rig.root);
+            const lbl = makeLabelSprite(n.name, 'rgba(15,23,42,0.88)', '#fde047');
+            lbl.position.set(n.x, 3.3, n.z);
+            worldGroup.add(lbl);
+            npcs.push({ ...n, rig });
+        });
+
+        reg.mobs.forEach(m => {
+            for (let i = 0; i < m.count; i++) spawnEnemy(m);
+        });
+        enableSoftShadows(worldGroup);
+
+        if (arrivalPos) { player.x = arrivalPos.x; player.z = arrivalPos.z; }
+        warpCooldown = 1.2;
+        saveGame();
+        updateHUD();
+    }
+
+    // --- 7. COMBATE, ATRIBUTOS & HABILIDADES ---
+    function getCardBonuses() {
+        const b = { atk: 0, def: 0, hp: 0, sp: 0, crit: 0, aspd: 0, str: 0, luk: 0 };
+        player.equippedCards.forEach(cid => {
+            const c = CARD_CATALOG[cid];
+            if (!c) return;
+            b.atk += c.atk || 0; b.def += c.def || 0; b.hp += c.hp || 0; b.sp += c.sp || 0;
+            b.crit += c.crit || 0; b.aspd += c.aspd || 0; b.str += c.str || 0; b.luk += c.luk || 0;
+        });
+        return b;
+    }
+
+    function getDerivedStats() {
+        const w = WEAPONS[player.weaponIdx];
+        const ref = player.weaponRefines[w.id] || 0;
+        const cardBonus = getCardBonuses();
+        const s = {
+            str: player.stats.str + cardBonus.str,
+            agi: player.stats.agi,
+            vit: player.stats.vit,
+            int: player.stats.int,
+            dex: player.stats.dex,
+            luk: player.stats.luk + cardBonus.luk
+        };
+        const armorHp = player.hasArmor ? (80 + player.armorRefine * 35) : 0;
+        const maxHp = 120 + player.level * 30 + s.vit * 18 + armorHp + cardBonus.hp;
+        const maxSp = 50 + player.level * 10 + s.int * 12 + cardBonus.sp;
+        const isSpearType = w.id === 'spear' || w.id === 'halberd';
+        const pecoSpearBonus = (player.isMounted && isSpearType) ? 1.25 : 1.0;
+        const atk = Math.round((w.baseAtk * (1 + ref * 0.18) + s.str * 3 + cardBonus.atk) * pecoSpearBonus);
+        const shieldDef = player.hasShield ? (12 + player.shieldRefine * 6) : 0;
+        const armorDef = player.hasArmor ? (18 + player.armorRefine * 8) : 0;
+        const def = Math.round(s.vit * 2 + shieldDef + armorDef + cardBonus.def);
+        const auraAsdpBonus = player.auraTimer > 0 ? 0.35 : 0;
+        const auraCritBonus = player.auraTimer > 0 ? 20 : 0;
+        const aspdMult = 1 + s.agi * 0.035 + (player.furyTimer > 0 ? 0.25 : 0) + auraAsdpBonus + cardBonus.aspd;
+        const atkInterval = Math.max(0.24, w.baseInterval / aspdMult);
+        const critChance = Math.min(75, 5 + s.luk * 1.5 + auraCritBonus + cardBonus.crit);
+        const dodgeChance = Math.min(65, s.agi * 1.2 + s.luk * 0.5);
+        const moveSpeed = (7.2 + s.agi * 0.08) * (player.isMounted ? 1.35 : 1.0);
+        return { atk, def, atkInterval, critChance, dodgeChance, moveSpeed, maxHp, maxSp };
+    }
+
+    function activateBattleAura() {
+        if (player.auraCooldown > 0) {
+            addFloatText(player.x, 2.8, player.z, `Recarregando (${Math.ceil(player.auraCooldown)}s)`, '#94a3b8');
+            return;
+        }
+        if (player.sp < 15) {
+            addFloatText(player.x, 2.8, player.z, 'SP Insuficiente (15 SP)!', '#38bdf8');
+            return;
+        }
+        player.sp -= 15;
+        player.auraTimer = 20;
+        player.auraCooldown = 30;
+        sfx.lvl();
+        addFloatText(player.x, 3.2, player.z, 'AURA DE BATALHA! (+35% ASPD / +20% CRIT)', '#fde047');
+        updateHUD();
+    }
+
+    function addFloatText(x, y, z, text, color = '#ffffff') {
+        const c = document.createElement('canvas'); c.width = 360; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.strokeStyle = '#020617'; ctx.lineWidth = 6; ctx.strokeText(text, 180, 38);
+        ctx.fillStyle = color; ctx.fillText(text, 180, 38);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+        sp.scale.set(5.2, 0.95, 1);
+        sp.position.set(x, y, z);
+        worldGroup.add(sp);
+        floatTexts.push({ sp, life: 1.1 });
+    }
+
+    function gainExp(amount) {
+        player.exp += amount;
+        while (player.exp >= player.maxExp) {
+            player.exp -= player.maxExp;
+            player.level++;
+            player.maxExp = Math.round(player.maxExp * 1.38);
+            player.statPoints += 3;
+            player.skillPoints += 1;
+            const d = getDerivedStats();
+            player.hp = d.maxHp; player.sp = d.maxSp;
+            sfx.lvl();
+            addFloatText(player.x, 3.6, player.z, `LEVEL UP! Nível ${player.level}`, '#fde047');
+        }
+        saveGame();
+        renderStatButtons();
+        updateHUD();
+    }
+
+    function damageEnemy(enemy, rawDmg, isCrit = false) {
+        if (!enemy || enemy.hp <= 0) return;
+        const dmg = Math.max(1, Math.round(rawDmg));
+        enemy.hp -= dmg;
+        if (enemy.rig && enemy.rig.updateHpBar) enemy.rig.updateHpBar(enemy.hp, enemy.maxHp);
+        if (isCrit) { sfx.crit(); addFloatText(enemy.x, 2.8, enemy.z, `CRÍTICO! ${dmg}`, '#fde047'); }
+        else { sfx.hit(); addFloatText(enemy.x, 2.5, enemy.z, `-${dmg}`, '#f8fafc'); }
+
+        if (enemy.hp <= 0) {
+            worldGroup.remove(enemy.rig.root); worldGroup.remove(enemy.lbl);
+            enemies = enemies.filter(e => e !== enemy);
+            if (player.targetEnemy === enemy) player.targetEnemy = null;
+            player.kills[enemy.type] = (player.kills[enemy.type] || 0) + 1;
+            gainExp(enemy.exp);
+
+            const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.15, 16), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+            coin.position.set(enemy.x, 0.25, enemy.z);
+            worldGroup.add(coin);
+            drops.push({ mesh: coin, x: enemy.x, z: enemy.z, zeny: enemy.zeny, card: enemy.card, isMvp: enemy.isMvp });
+
+            const respawnTemplate = { ...enemy, hp: enemy.maxHp };
+            const defeatedRegionId = currentRegionId;
+            setTimeout(() => {
+                const region = REGIONS[defeatedRegionId];
+                if (currentRegionId === defeatedRegionId && region && region.mobs.some(m => m.type === respawnTemplate.type)) {
+                    spawnEnemy(respawnTemplate);
+                }
+            }, enemy.isMvp ? 25000 : 10000);
+            updateHUD();
+        }
+    }
+
+    function performBasicAttack(enemy) {
+        swingTimer = 0.28;
+        const d = getDerivedStats();
+        const isCrit = Math.random() * 100 < d.critChance;
+        const dmg = d.atk * (isCrit ? 1.85 : (0.9 + Math.random() * 0.2));
+        damageEnemy(enemy, dmg, isCrit);
+    }
+
+    function useSkill(idx) {
+        const sk = SKILLS[idx];
+        if (!sk || sk.level <= 0) { addFloatText(player.x, 2.8, player.z, 'Habilidade não aprendida!', '#ef4444'); return; }
+        const d = getDerivedStats();
+        const mult = sk.mult + (sk.level - 1) * 0.25;
+        let targets = [];
+        let chargeDestination = null;
+
+        if (sk.id === 'charge') {
+            chargeDestination = resolveObstacles(
+                player.x + Math.sin(player.facingAngle) * 7,
+                player.z + Math.cos(player.facingAngle) * 7
+            );
+            if (Math.hypot(chargeDestination.x - player.x, chargeDestination.z - player.z) < 0.1) {
+                addFloatText(player.x, 2.8, player.z, 'Sem espaço para investir!', '#ef4444');
+                return;
+            }
+        } else if (sk.id === 'magnum' || sk.id === 'bowling') {
+            const radius = sk.id === 'bowling' ? 9.5 : 6.5;
+            targets = enemies.filter(e => e.hp > 0 && Math.hypot(e.x - player.x, e.z - player.z) <= radius);
+            if (!targets.length) {
+                addFloatText(player.x, 2.8, player.z, 'Nenhum inimigo no alcance!', '#ef4444');
+                return;
+            }
+        } else {
+            const range = WEAPONS[player.weaponIdx].range;
+            const selected = player.targetEnemy && enemies.includes(player.targetEnemy) && player.targetEnemy.hp > 0
+                ? player.targetEnemy
+                : null;
+            if (selected && Math.hypot(selected.x - player.x, selected.z - player.z) > range) {
+                addFloatText(player.x, 2.8, player.z, 'Alvo fora do alcance!', '#ef4444');
+                return;
+            }
+            const target = selected || enemies
+                .filter(e => e.hp > 0 && Math.hypot(e.x - player.x, e.z - player.z) <= range)
+                .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0];
+            if (!target) {
+                addFloatText(player.x, 2.8, player.z, 'Nenhum inimigo no alcance!', '#ef4444');
+                return;
+            }
+            targets = [target];
+        }
+
+        if (player.sp < sk.sp) { addFloatText(player.x, 2.8, player.z, 'SP Insuficiente!', '#38bdf8'); return; }
+        swingTimer = 0.35;
+        player.sp -= sk.sp;
+
+        if (sk.id === 'charge') {
+            player.x = chargeDestination.x;
+            player.z = chargeDestination.z;
+            addFloatText(player.x, 2.8, player.z, 'INVESTIDA BRUTAL!', '#38bdf8');
+        } else if (sk.id === 'magnum' || sk.id === 'bowling') {
+            addFloatText(player.x, 3.0, player.z, sk.id === 'bowling' ? 'IMPACTO DE TYR!' : 'IMPACTO EXPLOSIVO!', '#fb923c');
+            targets.forEach(e => {
+                damageEnemy(e, d.atk * mult, false);
+                e.x += (e.x - player.x) * 0.35;
+                e.z += (e.z - player.z) * 0.35;
+            });
+        } else {
+            const target = targets[0];
+            damageEnemy(target, d.atk * mult, sk.id === 'pierce');
+            if (sk.id === 'bash') {
+                const interrupted = target.attackWindup > 0;
+                if (interrupted) {
+                    target.attackWindup = 0;
+                    target.attackTell.visible = false;
+                    target.stunTimer = 1.1;
+                    addFloatText(target.x, 3.1, target.z, 'ATAQUE INTERROMPIDO!', '#38bdf8');
+                } else if (Math.random() < 0.35) {
+                    target.stunTimer = 2.2;
+                    target.attackTell.visible = false;
+                }
+            }
+        }
+        updateHUD();
+    }
+
+    // --- 8. INTERAÇÃO COM NPCS & GRIMÓRIO DE CARTAS ---
+    function openCardsModal() {
+        sfx.click();
+        const slotsDiv = document.getElementById('cards-active-slots');
+        slotsDiv.innerHTML = '';
+        for (let s = 0; s < 2; s++) {
+            const cid = player.equippedCards[s];
+            const card = cid ? CARD_CATALOG[cid] : null;
+            const slotEl = document.createElement('div');
+            slotEl.className = `p-2.5 rounded-xl border text-xs ${card ? 'bg-purple-950/70 border-purple-400' : 'bg-slate-950 border-slate-800 border-dashed'}`;
+            if (card) {
+                slotEl.innerHTML = `
+                    <div class="flex justify-between items-center font-bold text-purple-200">
+                        <span>Slot ${s + 1}: ${card.name}</span>
+                        <button class="text-[10px] px-1.5 py-0.5 rounded bg-rose-900/80 text-rose-200 hover:bg-rose-800">Remover</button>
+                    </div>
+                    <div class="text-[10px] text-amber-300 mt-1">${card.bonusTxt}</div>
+                `;
+                slotEl.querySelector('button').onclick = () => {
+                    player.equippedCards.splice(s, 1);
+                    sfx.click();
+                    saveGame();
+                    openCardsModal();
+                    updateHUD();
+                };
+            } else {
+                slotEl.innerHTML = `<div class="text-slate-500 font-bold">Slot ${s + 1}: Vazio</div><div class="text-[10px] text-slate-600">Clique em uma carta abaixo</div>`;
+            }
+            slotsDiv.appendChild(slotEl);
+        }
+
+        const listDiv = document.getElementById('cards-collection-list');
+        listDiv.innerHTML = '';
+        if (player.ownedCards.length === 0) {
+            listDiv.innerHTML = `<div class="text-xs text-slate-500 text-center py-4 bg-slate-950 rounded-xl border border-slate-800">Nenhuma carta coletada ainda. Derrote monstros e chefes MVP!</div>`;
+        } else {
+            player.ownedCards.forEach(cid => {
+                const c = CARD_CATALOG[cid];
+                if (!c) return;
+                const isEquipped = player.equippedCards.includes(cid);
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs';
+                row.innerHTML = `<div><div class="font-bold text-purple-300">🃏 ${c.name}</div><div class="text-[10px] text-amber-300">${c.bonusTxt}</div></div>`;
+                const btn = document.createElement('button');
+                btn.className = `px-2.5 py-1 rounded-lg font-bold text-[11px] ${isEquipped ? 'bg-slate-800 text-emerald-400' : player.equippedCards.length < 2 ? 'bg-purple-600 hover:bg-purple-500 text-white' : 'bg-slate-800 text-slate-500'}`;
+                btn.textContent = isEquipped ? 'Equipada' : player.equippedCards.length < 2 ? 'Equipar' : 'Slots Cheios';
+                btn.onclick = () => {
+                    if (isEquipped || player.equippedCards.length >= 2) return;
+                    player.equippedCards.push(cid);
+                    sfx.lvl();
+                    saveGame();
+                    openCardsModal();
+                    updateHUD();
+                };
+                row.appendChild(btn);
+                listDiv.appendChild(row);
+            });
+        }
+        document.getElementById('cards-modal').classList.remove('hidden');
+    }
+
+    function openNpcModal(npc) {
+        sfx.click();
+        const modal = document.getElementById('npc-modal');
+        document.getElementById('npc-modal-name').textContent = npc.name;
+        document.getElementById('npc-modal-role').textContent = npc.role;
+        const actions = document.getElementById('npc-modal-actions');
+        actions.innerHTML = '';
+
+        const addBtn = (label, costTxt, onClick) => {
+            const b = document.createElement('button');
+            b.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-left transition';
+            b.innerHTML = `<span>${label}</span><span class="text-amber-300">${costTxt}</span>`;
+            b.onclick = () => { sfx.click(); onClick(); saveGame(); updateHUD(); };
+            actions.appendChild(b);
+        };
+
+        if (npc.id === 'garrick') {
+            document.getElementById('npc-modal-dialog').textContent = 'Bem-vindo à Guarda de Midgard! Derrote monstros para evoluir sua classe e alugue seu Peco-Peco ao tornar-se Cavaleiro.';
+            if (player.jobClass === 'Espadachim') {
+                addBtn('🏅 Evoluir para Cavaleiro (Requer Nv. 10)', player.level >= 10 ? 'Pronto!' : `Nv. ${player.level}/10`, () => {
+                    if (player.level < 10) return addFloatText(player.x, 3, player.z, 'Alcance o Nível 10!', '#ef4444');
+                    player.jobClass = 'Cavaleiro'; player.skillPoints += 2; sfx.lvl();
+                    addFloatText(player.x, 3.4, player.z, 'CLASSE: CAVALEIRO!', '#fde047'); openNpcModal(npc);
+                });
+            } else if (player.jobClass === 'Cavaleiro') {
+                addBtn('👑 Evoluir para Lorde (Requer Nv. 20)', player.level >= 20 ? 'Pronto!' : `Nv. ${player.level}/20`, () => {
+                    if (player.level < 20) return addFloatText(player.x, 3, player.z, 'Alcance o Nível 20!', '#ef4444');
+                    player.jobClass = 'Lorde'; player.skillPoints += 3; sfx.lvl();
+                    addFloatText(player.x, 3.4, player.z, 'CLASSE: LORDE!', '#fde047'); openNpcModal(npc);
+                });
+            }
+            if (!player.hasPeco) {
+                addBtn('🐤 Alugar Montaria Peco-Peco (+35% Vel. / +25% Lança)', '150z (Nv.10)', () => {
+                    if (player.level < 10) return addFloatText(player.x, 3, player.z, 'Requer Nível 10!', '#ef4444');
+                    if (player.zeny < 150) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                    player.zeny -= 150; player.hasPeco = true; player.isMounted = true; refreshPlayerSprite();
+                    addFloatText(player.x, 3.2, player.z, 'Peco-Peco Alugado! [P]', '#fde047'); openNpcModal(npc);
+                });
+            }
+        } else if (npc.id === 'borin') {
+            document.getElementById('npc-modal-dialog').textContent = 'Minhas bigornas forjam armas comuns e lendárias, além de refinar seu Escudo e Armadura para os andares superiores!';
+            WEAPONS.forEach((w, idx) => {
+                if (!w.unlocked) {
+                    addBtn(`⚔️ Forjar ${w.name} (ATQ ${w.baseAtk})`, `${w.price}z`, () => {
+                        if (player.zeny < w.price) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                        player.zeny -= w.price; w.unlocked = true; player.weaponIdx = idx; refreshPlayerSprite();
+                        addFloatText(player.x, 3, player.z, `${w.name} Equipada!`, '#fbbf24'); openNpcModal(npc);
+                    });
+                }
+            });
+            const curW = WEAPONS[player.weaponIdx];
+            const refCost = 60 + (player.weaponRefines[curW.id] || 0) * 55;
+            addBtn(`✨ Refinar ${curW.name} (+1)`, `${refCost}z`, () => {
+                if (player.zeny < refCost) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                player.zeny -= refCost;
+                player.weaponRefines[curW.id] = (player.weaponRefines[curW.id] || 0) + 1;
+                refreshPlayerSprite();
+                addFloatText(player.x, 3, player.z, `${curW.name} +${player.weaponRefines[curW.id]}!`, '#fbbf24'); openNpcModal(npc);
+            });
+            if (!player.hasShield) {
+                addBtn('🛡️ Forjar Escudo Cruzado (+12 DEF Visual)', '140z', () => {
+                    if (player.zeny < 140) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                    player.zeny -= 140; player.hasShield = true; refreshPlayerSprite();
+                    addFloatText(player.x, 3, player.z, 'Escudo Cruzado Equipado!', '#38bdf8'); openNpcModal(npc);
+                });
+            } else {
+                const sCost = 90 + player.shieldRefine * 75;
+                addBtn(`🛡️ Refinar Escudo Cruzado +${player.shieldRefine} → +${player.shieldRefine + 1} (+6 DEF)`, `${sCost}z`, () => {
+                    if (player.zeny < sCost) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                    player.zeny -= sCost; player.shieldRefine++;
+                    addFloatText(player.x, 3, player.z, `Escudo +${player.shieldRefine}!`, '#38bdf8'); openNpcModal(npc);
+                });
+            }
+            if (!player.hasArmor) {
+                addBtn('🦺 Forjar Armadura de Placas (+18 DEF / +80 HP)', '240z', () => {
+                    if (player.zeny < 240) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                    player.zeny -= 240; player.hasArmor = true;
+                    addFloatText(player.x, 3, player.z, 'Armadura de Placas Equipada!', '#38bdf8'); openNpcModal(npc);
+                });
+            } else {
+                const aCost = 120 + player.armorRefine * 90;
+                addBtn(`🦺 Refinar Armadura +${player.armorRefine} → +${player.armorRefine + 1} (+8 DEF/+35 HP)`, `${aCost}z`, () => {
+                    if (player.zeny < aCost) return addFloatText(player.x, 3, player.z, 'Zeny insuficiente!', '#ef4444');
+                    player.zeny -= aCost; player.armorRefine++;
+                    addFloatText(player.x, 3, player.z, `Armadura +${player.armorRefine}!`, '#38bdf8'); openNpcModal(npc);
+                });
+            }
+        } else if (npc.id === 'elena') {
+            document.getElementById('npc-modal-dialog').textContent = 'Que a luz abençoe sua jornada! Leve poções e Asas de Mosca antes de enfrentar os chefes MVP.';
+            addBtn('❤️ Comprar Poção Vermelha (+90 HP)', '25z', () => {
+                if (player.zeny < 25) return; player.zeny -= 25; player.potionsRed++;
+            });
+            addBtn('💙 Comprar Poção Azul (+50 SP)', '40z', () => {
+                if (player.zeny < 40) return; player.zeny -= 40; player.potionsBlue++;
+            });
+            addBtn('⚡ Comprar Poção da Fúria (+25% ASPD 30s)', '65z', () => {
+                if (player.zeny < 65) return; player.zeny -= 65; player.potionsFury++;
+            });
+            addBtn('🪽 Comprar Asa de Mosca (Teleporte Rápido)', '35z', () => {
+                if (player.zeny < 35) return; player.zeny -= 35; player.flyWings++;
+            });
+        } else if (npc.id.startsWith('kafra')) {
+            document.getElementById('npc-modal-dialog').textContent = `Corporação Kafra sempre ao seu lado! Zeny no Armazém: ${player.storageZeny}z.`;
+            addBtn('💰 Depositar 100z no Armazém', '100z', () => {
+                if (player.zeny < 100) return; player.zeny -= 100; player.storageZeny += 100; openNpcModal(npc);
+            });
+            addBtn('💸 Sacar Todo Zeny do Armazém', `${player.storageZeny}z`, () => {
+                player.zeny += player.storageZeny; player.storageZeny = 0; openNpcModal(npc);
+            });
+            addBtn('✨ Serviço de Cura Completa Kafra', '30z', () => {
+                if (player.zeny < 30) return; player.zeny -= 30;
+                const d = getDerivedStats(); player.hp = d.maxHp; player.sp = d.maxSp;
+            });
+        }
+        modal.classList.remove('hidden');
+    }
+
+    // --- 9. ATUALIZAÇÃO DE INTERFACE (HUD & PAINÉIS) ---
+    function renderStatButtons() {
+        const grid = document.getElementById('ui-stats-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        const labels = { str: 'FOR', agi: 'AGI', vit: 'VIT', int: 'INT', dex: 'DES', luk: 'SOR' };
+        Object.keys(labels).forEach(k => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center justify-between bg-slate-900 border border-slate-800 rounded px-1.5 py-0.5';
+            div.innerHTML = `<span class="text-slate-400">${labels[k]} <b class="text-white">${player.stats[k]}</b></span>`;
+            const btn = document.createElement('button');
+            btn.className = `px-1.5 rounded font-extrabold ${player.statPoints > 0 ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 cursor-pointer' : 'bg-slate-800 text-slate-600 cursor-not-allowed'}`;
+            btn.textContent = '+';
+            btn.onclick = () => {
+                if (player.statPoints <= 0) return;
+                player.statPoints--;
+                player.stats[k]++;
+                sfx.click();
+                saveGame();
+                renderStatButtons();
+                updateHUD();
+            };
+            div.appendChild(btn);
+            grid.appendChild(div);
+        });
+    }
+
+    function updateHUD() {
+        const d = getDerivedStats();
+        player.maxHp = d.maxHp; player.maxSp = d.maxSp;
+        player.hp = Math.min(player.hp, d.maxHp);
+        player.sp = Math.min(player.sp, d.maxSp);
+
+        document.getElementById('hud-job').textContent = player.jobClass;
+        document.getElementById('hud-lvl').textContent = player.level;
+        document.getElementById('hud-zeny').textContent = player.zeny;
+        document.getElementById('hud-hp-txt').textContent = `${Math.ceil(player.hp)}/${d.maxHp}`;
+        document.getElementById('hud-hp-bar').style.width = `${(player.hp / d.maxHp) * 100}%`;
+        document.getElementById('hud-sp-txt').textContent = `${Math.ceil(player.sp)}/${d.maxSp}`;
+        document.getElementById('hud-sp-bar').style.width = `${(player.sp / d.maxSp) * 100}%`;
+        document.getElementById('hud-exp-txt').textContent = `${player.exp}/${player.maxExp}`;
+        document.getElementById('hud-exp-bar').style.width = `${(player.exp / player.maxExp) * 100}%`;
+
+        document.getElementById('hud-pot-red').textContent = player.potionsRed;
+        document.getElementById('hud-pot-blue').textContent = player.potionsBlue;
+        document.getElementById('hud-pot-fury').textContent = player.potionsFury;
+        document.getElementById('hud-fly-wing').textContent = player.flyWings;
+
+        const w = WEAPONS[player.weaponIdx];
+        const ref = player.weaponRefines[w.id] || 0;
+        document.getElementById('hud-weapon').textContent = `${w.name}${ref > 0 ? ` +${ref}` : ''}`;
+        document.getElementById('hud-stat-pts').textContent = player.statPoints;
+        document.getElementById('hud-sp-pts').textContent = player.skillPoints;
+        document.getElementById('hud-card-count').textContent = `${player.equippedCards.length}/2 • ${player.ownedCards.length}`;
+        document.getElementById('hud-max-floor').textContent = player.maxFloorReached;
+        document.getElementById('hud-atk').textContent = d.atk;
+        document.getElementById('hud-def').textContent = d.def;
+        document.getElementById('hud-crit').textContent = `${Math.round(d.critChance)}%`;
+        document.getElementById('hud-dodge').textContent = `${Math.round(d.dodgeChance)}%`;
+
+        const reg = REGIONS[currentRegionId];
+        if (reg) {
+            document.getElementById('hud-region-name').textContent = reg.name;
+            document.getElementById('hud-region-lvl').textContent = reg.recLvl;
+        }
+
+        const gearDiv = document.getElementById('ui-gear-summary');
+        if (gearDiv) {
+            gearDiv.innerHTML = `
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">${player.hasShield ? `🛡️ Escudo +${player.shieldRefine}` : '❌ Sem Escudo'}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">${player.hasArmor ? `🦺 Placas +${player.armorRefine}` : '❌ Sem Armadura'}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">${player.hasPeco ? '🐤 Peco-Peco' : '🚶 A Pé'}</span>
+            `;
+        }
+
+        const pecoBtn = document.getElementById('btn-toggle-peco');
+        pecoBtn.classList.toggle('hidden', !player.hasPeco);
+
+        const townBtn = document.getElementById('btn-return-town');
+        townBtn.classList.toggle('hidden', currentRegionId === 'oakhaven');
+
+        const botBtn = document.getElementById('btn-toggle-bot');
+        const botPanel = document.getElementById('bot-telemetry-panel');
+        if (botBtn && botPanel) {
+            botBtn.textContent = botAI.active ? '🤖 Bot: ON' : '🤖 Bot: OFF';
+            botBtn.className = botAI.active
+                ? 'px-2 py-1 rounded-lg bg-indigo-600 border border-indigo-300 text-[10px] font-extrabold text-white shadow animate-pulse'
+                : 'px-2 py-1 rounded-lg bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-[10px] font-bold text-indigo-200 shadow';
+            botPanel.classList.toggle('hidden', !botAI.active);
+            if (botAI.active) {
+                document.getElementById('bot-state-badge').textContent = botAI.state;
+                document.getElementById('bot-metrics').innerHTML = `
+                    <div>📍 Recorde: <b>Fase ${player.maxFloorReached}/100</b> • Nv.<b>${player.level}</b> (${player.jobClass})</div>
+                    <div>⚔️ Skills: <b>${botAI.skillsUsed}</b> • 🧪 Poções: <b>${botAI.potionsUsed}</b> • 💀 Quedas: <b>${botAI.deaths}</b></div>
+                `;
+                document.getElementById('bot-feedback-txt').textContent = botAI.feedback;
+            }
+        }
+
+        const buffsDiv = document.getElementById('hud-buffs');
+        buffsDiv.innerHTML = '';
+        if (player.auraTimer > 0) buffsDiv.innerHTML += `<span class="px-2 py-0.5 rounded bg-yellow-500/20 border border-yellow-400 text-yellow-300">⚡ Aura (${Math.ceil(player.auraTimer)}s)</span>`;
+        if (player.furyTimer > 0) buffsDiv.innerHTML += `<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300">🔥 Fúria (${Math.ceil(player.furyTimer)}s)</span>`;
+        if (currentRegionId === 'oakhaven') buffsDiv.innerHTML += `<span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-300">💚 Regen. Cidade</span>`;
+
+        const qTxt = document.getElementById('hud-quest-txt');
+        if (currentRegionId === 'oakhaven') qTxt.textContent = 'Equipe-se na vila e siga pelo portal Norte para caçar.';
+        else qTxt.textContent = `Explore ${reg.name} e avance pelo portal Norte!`;
+    }
+
+    function drawRadar() {
+        const c = document.getElementById('radar-canvas');
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, c.width, c.height);
+        const cx = c.width / 2, cy = c.height / 2, sc = 1.25;
+
+        warpPortals.forEach(p => {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(cx + p.x * sc, cy + p.z * sc, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1.2; ctx.stroke();
+        });
+
+        npcs.forEach(n => {
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(cx + n.x * sc, cy + n.z * sc, 3.8, 0, Math.PI * 2); ctx.fill();
+        });
+
+        enemies.forEach(e => {
+            ctx.fillStyle = e.isMvp ? '#a855f7' : '#ef4444';
+            ctx.beginPath(); ctx.arc(cx + e.x * sc, cy + e.z * sc, e.isMvp ? 4.5 : 3, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(cx + player.x * sc, cy + player.z * sc, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // --- 10. LOOP PRINCIPAL & CONTROLES ---
+    const keys = {};
+    function clearPressedKeys() {
+        Object.keys(keys).forEach(k => { keys[k] = false; });
+        isOrbiting = false;
+    }
+    window.addEventListener('blur', clearPressedKeys);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearPressedKeys();
+    });
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+    renderer.domElement.addEventListener('mousedown', e => {
+        if (!gameStarted) return;
+        if (e.button === 2) { isOrbiting = true; lastMouseX = e.clientX; return; }
+        if (e.button !== 0) return;
+
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const npcHits = raycaster.intersectObjects(npcs.map(n => n.rig.hitMesh));
+        if (npcHits.length) {
+            const npc = npcs.find(n => n.rig.hitMesh === npcHits[0].object);
+            if (npc) { openNpcModal(npc); return; }
+        }
+
+        const mobHits = raycaster.intersectObjects(enemies.map(en => en.rig.hitMesh));
+        if (mobHits.length) {
+            const en = enemies.find(m => m.rig.hitMesh === mobHits[0].object);
+            if (en) { player.targetEnemy = en; player.targetX = null; player.targetZ = null; return; }
+        }
+
+        const planeHit = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), planeHit)) {
+            player.targetEnemy = null;
+            player.targetX = Math.max(-46, Math.min(46, planeHit.x));
+            player.targetZ = Math.max(-46, Math.min(46, planeHit.z));
+        }
+    });
+
+    window.addEventListener('mousemove', e => {
+        if (isOrbiting) {
+            camAngle -= (e.clientX - lastMouseX) * 0.008;
+            lastMouseX = e.clientX;
+        }
+    });
+    window.addEventListener('mouseup', () => isOrbiting = false);
+
+    function resolveObstacles(x, z, radius = 0.9) {
+        let nx = x, nz = z;
+        obstacles.forEach(o => {
+            const dx = nx - o.x, dz = nz - o.z;
+            const dist = Math.hypot(dx, dz);
+            const minD = o.r + radius;
+            if (dist < minD && dist > 0.001) {
+                nx = o.x + (dx / dist) * minD;
+                nz = o.z + (dz / dist) * minD;
+            }
+        });
+        return { x: Math.max(-46, Math.min(46, nx)), z: Math.max(-46, Math.min(46, nz)) };
+    }
+
+    function usePotionRed() {
+        const d = getDerivedStats();
+        if (player.potionsRed <= 0) return;
+        if (player.hp >= d.maxHp) { addFloatText(player.x, 2.8, player.z, 'HP já está cheio!', '#f43f5e'); return; }
+        player.potionsRed--;
+        player.hp = Math.min(d.maxHp, player.hp + 90);
+        addFloatText(player.x, 2.8, player.z, '+90 HP', '#f43f5e');
+        saveGame(); updateHUD();
+    }
+    function usePotionBlue() {
+        const d = getDerivedStats();
+        if (player.potionsBlue <= 0) return;
+        if (player.sp >= d.maxSp) { addFloatText(player.x, 2.8, player.z, 'SP já está cheio!', '#38bdf8'); return; }
+        player.potionsBlue--;
+        player.sp = Math.min(d.maxSp, player.sp + 50);
+        addFloatText(player.x, 2.8, player.z, '+50 SP', '#38bdf8');
+        saveGame(); updateHUD();
+    }
+    function usePotionFury() {
+        if (player.potionsFury <= 0) return;
+        player.potionsFury--;
+        player.furyTimer = 30;
+        addFloatText(player.x, 2.8, player.z, 'POÇÃO DA FÚRIA! (+25% ASPD)', '#fbbf24');
+        saveGame(); updateHUD();
+    }
+    function useFlyWing() {
+        if (player.flyWings <= 0) return;
+        player.flyWings--;
+        player.x = (Math.random() - 0.5) * 40;
+        player.z = (Math.random() - 0.5) * 40;
+        addFloatText(player.x, 2.8, player.z, 'ASA DE MOSCA!', '#34d399');
+        saveGame(); updateHUD();
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (gameStarted) {
+            runBotLogic(dt);
+            const d = getDerivedStats();
+            if (keys['q']) camAngle += 1.8 * dt;
+            if (keys['e']) camAngle -= 1.8 * dt;
+
+            if (player.furyTimer > 0) player.furyTimer = Math.max(0, player.furyTimer - dt);
+            if (player.auraTimer > 0) player.auraTimer = Math.max(0, player.auraTimer - dt);
+            if (player.auraCooldown > 0) player.auraCooldown = Math.max(0, player.auraCooldown - dt);
+            if (warpCooldown > 0) warpCooldown = Math.max(0, warpCooldown - dt);
+
+            if (currentRegionId === 'oakhaven') {
+                player.regenTimer += dt;
+                if (player.regenTimer >= 1.5) {
+                    player.regenTimer = 0;
+                    if (player.hp < d.maxHp || player.sp < d.maxSp) {
+                        player.hp = Math.min(d.maxHp, player.hp + Math.ceil(d.maxHp * 0.08));
+                        player.sp = Math.min(d.maxSp, player.sp + Math.ceil(d.maxSp * 0.1));
+                        updateHUD();
+                    }
+                }
+            }
+
+            let mx = 0, mz = 0;
+            let isMoving = false;
+            if (keys['w'] || keys['arrowup']) mz -= 1;
+            if (keys['s'] || keys['arrowdown']) mz += 1;
+            if (keys['a'] || keys['arrowleft']) mx -= 1;
+            if (keys['d'] || keys['arrowright']) mx += 1;
+
+            if (mx !== 0 || mz !== 0) {
+                isMoving = true;
+                player.targetX = null; player.targetZ = null; player.targetEnemy = null;
+                const sin = Math.sin(camAngle), cos = Math.cos(camAngle);
+                const wx = mx * cos + mz * sin;
+                const wz = -mx * sin + mz * cos;
+                const len = Math.hypot(wx, wz);
+                player.facingAngle = Math.atan2(wx, wz);
+                const res = resolveObstacles(player.x + (wx / len) * d.moveSpeed * dt, player.z + (wz / len) * d.moveSpeed * dt);
+                player.x = res.x; player.z = res.z;
+            } else if (player.targetEnemy && player.targetEnemy.hp > 0) {
+                const dx = player.targetEnemy.x - player.x, dz = player.targetEnemy.z - player.z;
+                const dist = Math.hypot(dx, dz);
+                const wRange = WEAPONS[player.weaponIdx].range;
+                player.facingAngle = Math.atan2(dx, dz);
+                if (dist > wRange) {
+                    isMoving = true;
+                    const res = resolveObstacles(player.x + (dx / dist) * d.moveSpeed * dt, player.z + (dz / dist) * d.moveSpeed * dt);
+                    player.x = res.x; player.z = res.z;
+                } else {
+                    player.atkTimer -= dt;
+                    if (player.atkTimer <= 0) {
+                        player.atkTimer = d.atkInterval;
+                        performBasicAttack(player.targetEnemy);
+                    }
+                }
+            } else if (player.targetX !== null) {
+                const dx = player.targetX - player.x, dz = player.targetZ - player.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist > 0.35) {
+                    isMoving = true;
+                    player.facingAngle = Math.atan2(dx, dz);
+                    const res = resolveObstacles(player.x + (dx / dist) * d.moveSpeed * dt, player.z + (dz / dist) * d.moveSpeed * dt);
+                    player.x = res.x; player.z = res.z;
+                } else {
+                    player.targetX = null; player.targetZ = null;
+                }
+            }
+
+            if (warpCooldown <= 0) {
+                for (const p of warpPortals) {
+                    if (Math.hypot(player.x - p.x, player.z - p.z) < 2.8) {
+                        enterRegion(p.target, p.arrival);
+                        break;
+                    }
+                }
+            }
+
+            const mvpEnemy = enemies.find(e => e.isMvp && e.hp > 0);
+            const mvpBar = document.getElementById('mvp-boss-bar');
+            if (mvpEnemy) {
+                mvpBar.classList.remove('hidden');
+                document.getElementById('mvp-boss-name').textContent = `👑 ${mvpEnemy.name}`;
+                document.getElementById('mvp-boss-hp-txt').textContent = `${Math.ceil(mvpEnemy.hp)}/${mvpEnemy.maxHp}`;
+                document.getElementById('mvp-boss-hp-fill').style.width = `${(mvpEnemy.hp / mvpEnemy.maxHp) * 100}%`;
+            } else {
+                mvpBar.classList.add('hidden');
+            }
+
+            enemies.forEach(e => {
+                if (e.stunTimer > 0) {
+                    e.stunTimer -= dt;
+                    e.attackWindup = 0;
+                    e.attackTell.visible = false;
+                    return;
+                }
+                const dx = player.x - e.x, dz = player.z - e.z;
+                const dist = Math.hypot(dx, dz);
+                let mobMoving = false;
+                if (dist < 13) {
+                    e.rig.root.rotation.y = Math.atan2(dx, dz);
+                    if (dist > 2.2) {
+                        mobMoving = true;
+                        e.x += (dx / dist) * 3.4 * dt;
+                        e.z += (dz / dist) * 3.4 * dt;
+                        if (e.attackWindup > 0) {
+                            e.attackWindup -= dt;
+                            if (e.attackWindup <= 0) {
+                                e.attackTell.visible = false;
+                                addFloatText(e.x, 2.7, e.z, 'ERROU!', '#94a3b8');
+                            }
+                        }
+                    } else {
+                        e.atkTimer -= dt;
+                        if (e.attackWindup <= 0 && e.atkTimer <= 0) {
+                            e.attackWindup = 0.58;
+                            e.atkTimer = 1.3;
+                            e.attackTell.visible = true;
+                        }
+                        if (e.attackWindup > 0) {
+                            e.attackWindup -= dt;
+                            const progress = Math.max(0, 1 - e.attackWindup / 0.58);
+                            e.attackTell.scale.setScalar(0.72 + progress * 0.55);
+                            e.attackTell.material.opacity = 0.35 + progress * 0.55;
+                            if (e.attackWindup <= 0) {
+                                e.attackTell.visible = false;
+                                if (dist > 2.2) {
+                                    addFloatText(e.x, 2.7, e.z, 'ERROU!', '#94a3b8');
+                                } else if (Math.random() * 100 < d.dodgeChance) {
+                                    addFloatText(player.x, 2.8, player.z, 'ESQUIVA!', '#34d399');
+                                } else {
+                                    const taken = Math.max(1, e.atk - Math.round(d.def * 0.55));
+                                    player.hp -= taken;
+                                    addFloatText(player.x, 2.5, player.z, `-${taken}`, '#ef4444');
+                                    if (player.hp <= 0) {
+                                        if (botAI.active) botAI.deaths++;
+                                        player.hp = d.maxHp; player.sp = d.maxSp;
+                                        enterRegion('oakhaven', { x: 0, z: 16 });
+                                        addFloatText(player.x, 3.2, player.z, 'Você retornou a Oakhaven!', '#f87171');
+                                    }
+                                    updateHUD();
+                                }
+                            }
+                        }
+                    }
+                    if (e.isMvp) {
+                        e.mvpSkillTimer -= dt;
+                        if (e.mvpSkillTimer <= 0) {
+                            e.mvpSkillTimer = 8;
+                            const warn = new THREE.Mesh(
+                                new THREE.CircleGeometry(4.5, 32).rotateX(-Math.PI / 2),
+                                new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.45 })
+                            );
+                            warn.position.set(player.x, 0.07, player.z);
+                            worldGroup.add(warn);
+                            mvpWarnings.push({ mesh: warn, x: player.x, z: player.z, timer: 1.5, dmg: e.atk * 1.6 });
+                        }
+                    }
+                }
+                const r = e.rig;
+                if (e.type === 'poring' && r.extraPart) {
+                    const sq = 1 + Math.sin(now * 0.008 + e.homeX) * 0.14;
+                    r.extraPart.scale.set(1.1 * sq, 0.85 / sq, 1.1 * sq);
+                } else if (r.leftLeg && r.rightLeg) {
+                    const stride = mobMoving ? Math.sin(now * 0.012 + e.homeX) * 0.65 : 0;
+                    r.leftLeg.rotation.x = stride;
+                    r.rightLeg.rotation.x = -stride;
+                    if (r.leftArm && r.rightArm) {
+                        r.leftArm.rotation.x = -stride * 0.7;
+                        r.rightArm.rotation.x = stride * 0.7 - (dist <= 2.4 ? Math.abs(Math.sin(now * 0.01)) * 0.8 : 0);
+                    }
+                }
+                if (r.wings?.length) {
+                    const flap = Math.sin(now * 0.016 + e.homeX) * 0.22;
+                    r.wings.forEach(({ pivot, side }) => {
+                        pivot.rotation.z = side * (0.12 + flap);
+                    });
+                }
+                r.root.position.set(e.x, 0, e.z);
+                e.lbl.position.set(e.x, r.height + 0.78, e.z);
+            });
+
+            for (let i = mvpWarnings.length - 1; i >= 0; i--) {
+                const w = mvpWarnings[i];
+                w.timer -= dt;
+                if (w.timer <= 0) {
+                    if (Math.hypot(player.x - w.x, player.z - w.z) <= 4.5) {
+                        player.hp = Math.max(1, player.hp - Math.round(w.dmg));
+                        addFloatText(player.x, 3.0, player.z, `IMPACTO MVP -${Math.round(w.dmg)}!`, '#ef4444');
+                        updateHUD();
+                    }
+                    worldGroup.remove(w.mesh);
+                    mvpWarnings.splice(i, 1);
+                }
+            }
+
+            for (let i = drops.length - 1; i >= 0; i--) {
+                const dr = drops[i];
+                dr.mesh.rotation.y += 3 * dt;
+                if (Math.hypot(player.x - dr.x, player.z - dr.z) < 2.2) {
+                    player.zeny += dr.zeny;
+                    sfx.coin();
+                    addFloatText(player.x, 2.6, player.z, `+${dr.zeny}z`, '#fbbf24');
+                    if (dr.card && Math.random() < (dr.isMvp ? 0.65 : 0.25) && !player.ownedCards.includes(dr.card)) {
+                        player.ownedCards.push(dr.card);
+                        sfx.lvl();
+                        addFloatText(player.x, 3.4, player.z, `🃏 ${CARD_CATALOG[dr.card].name}!`, '#c084fc');
+                    }
+                    worldGroup.remove(dr.mesh);
+                    drops.splice(i, 1);
+                    saveGame();
+                    updateHUD();
+                }
+            }
+
+            for (let i = floatTexts.length - 1; i >= 0; i--) {
+                const ft = floatTexts[i];
+                ft.life -= dt;
+                ft.sp.position.y += 1.6 * dt;
+                ft.sp.material.opacity = Math.max(0, ft.life);
+                if (ft.life <= 0) {
+                    worldGroup.remove(ft.sp);
+                    floatTexts.splice(i, 1);
+                }
+            }
+
+            if (swingTimer > 0) swingTimer = Math.max(0, swingTimer - dt);
+            playerRig.root.position.set(player.x, 0, player.z);
+            playerRig.root.rotation.y = player.facingAngle;
+
+            const strideFreq = player.isMounted ? 0.018 : 0.014;
+            const stride = isMoving ? Math.sin(now * strideFreq) * 0.75 : 0;
+            const idleBreath = Math.sin(now * 0.004) * 0.03;
+
+            if (player.isMounted && playerRig.pecoLeftLeg && playerRig.pecoRightLeg) {
+                playerRig.pecoLeftLeg.rotation.x = stride;
+                playerRig.pecoRightLeg.rotation.x = -stride;
+                if (playerRig.pecoNeck) playerRig.pecoNeck.rotation.x = isMoving ? Math.sin(now * strideFreq * 2) * 0.15 : idleBreath;
+                playerRig.rider.position.y = 1.45 + (isMoving ? Math.abs(Math.sin(now * strideFreq)) * 0.12 : idleBreath);
+            } else {
+                playerRig.leftLeg.rotation.x = stride;
+                playerRig.rightLeg.rotation.x = -stride;
+                playerRig.rider.position.y = 0.85 + (isMoving ? Math.abs(Math.sin(now * strideFreq)) * 0.09 : idleBreath);
+            }
+
+            playerRig.leftArm.rotation.x = -stride * 0.6;
+            if (swingTimer > 0) {
+                const swingPhase = Math.sin((1 - swingTimer / 0.35) * Math.PI);
+                playerRig.rightArm.rotation.x = -1.65 * swingPhase;
+                playerRig.rider.rotation.y = 0.25 * swingPhase;
+            } else {
+                playerRig.rightArm.rotation.x = stride * 0.6;
+                playerRig.rider.rotation.y = 0;
+            }
+            playerRig.cape.rotation.x = 0.16 + (isMoving ? 0.35 + Math.sin(now * 0.015) * 0.1 : idleBreath);
+
+            npcs.forEach(n => {
+                n.rig.root.lookAt(player.x, 0, player.z);
+                if (n.rig.badgeSp) n.rig.badgeSp.position.y = 2.65 + Math.sin(now * 0.005 + n.x) * 0.1;
+            });
+
+            clickMarker.visible = player.targetX !== null && player.targetZ !== null;
+            if (clickMarker.visible) {
+                clickMarker.position.set(player.targetX, 0.07, player.targetZ);
+                const cmScale = 0.85 + Math.sin(now * 0.01) * 0.2;
+                clickMarker.scale.set(cmScale, cmScale, 1);
+            }
+
+            dirRing.position.set(player.x, 0.06, player.z);
+            dirRing.rotation.z = -player.facingAngle;
+            auraRing.visible = player.auraTimer > 0;
+            if (auraRing.visible) {
+                auraRing.position.set(player.x, 0.09, player.z);
+                auraRing.rotation.z = -now * 0.004;
+                const pulse = 1 + Math.sin(now * 0.01) * 0.08;
+                auraRing.scale.set(pulse, pulse, 1);
+            }
+            if (fountainWater) fountainWater.position.y = 0.62 + Math.sin(now * 0.004) * 0.05;
+
+            if (weatherSystem) {
+                const pos = weatherSystem.points.geometry.attributes.position;
+                const c = weatherSystem.cfg;
+                for (let i = 0; i < c.count; i++) {
+                    let x = pos.getX(i) + c.vx * dt;
+                    let y = pos.getY(i) + c.vy * dt;
+                    let z = pos.getZ(i) + c.vz * dt;
+                    if (c.mode === 'float') y += Math.sin(now * 0.003 + i) * 0.01;
+                    if (x > 45) x = -45; if (x < -45) x = 45;
+                    if (z > 45) z = -45; if (z < -45) z = 45;
+                    if (y < 0.2) y = 14; if (y > 14.5) y = 0.5;
+                    pos.setXYZ(i, x, y, z);
+                }
+                pos.needsUpdate = true;
+            }
+
+            camera.position.set(
+                player.x + Math.sin(camAngle) * camDist,
+                camHeight,
+                player.z + Math.cos(camAngle) * camDist
+            );
+            camera.lookAt(player.x, 1.2, player.z);
+            drawRadar();
+        }
+        renderer.render(scene, camera);
+    }
+
+    // --- 11. EVENTOS DE BOTÕES & TECLADO ---
+    document.getElementById('btn-start-game').onclick = () => {
+        ensureAudio(); sfx.lvl();
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        gameStarted = true;
+        refreshPlayerSprite();
+        renderStatButtons();
+        enterRegion('oakhaven', { x: 0, z: 16 });
+    };
+
+    document.getElementById('btn-open-cards').onclick = openCardsModal;
+    document.getElementById('btn-close-cards').onclick = () => document.getElementById('cards-modal').classList.add('hidden');
+
+    document.getElementById('btn-open-options').onclick = () => document.getElementById('options-modal').classList.remove('hidden');
+    document.getElementById('btn-hud-menu').onclick = () => document.getElementById('options-modal').classList.remove('hidden');
+    document.getElementById('btn-toggle-stats').onclick = () => document.getElementById('stats-drawer').classList.toggle('hidden');
+    document.getElementById('btn-close-stats').onclick = () => document.getElementById('stats-drawer').classList.add('hidden');
+    document.getElementById('btn-swap-weapon').onclick = () => {
+        do { player.weaponIdx = (player.weaponIdx + 1) % WEAPONS.length; } while (!WEAPONS[player.weaponIdx].unlocked);
+        refreshPlayerSprite(); sfx.click(); saveGame(); updateHUD();
+    };
+    document.getElementById('btn-close-options').onclick = () => document.getElementById('options-modal').classList.add('hidden');
+    document.getElementById('btn-save-options').onclick = () => {
+        sfxEnabled = document.getElementById('opt-sfx').checked;
+        bgmEnabled = document.getElementById('opt-bgm').checked;
+        document.getElementById('options-modal').classList.add('hidden');
+    };
+    document.getElementById('btn-export-save').onclick = () => {
+        saveGame();
+        const raw = localStorage.getItem(SAVE_KEY) || '';
+        if (navigator.clipboard) navigator.clipboard.writeText(raw);
+        alert('Código de Save copiado para a área de transferência!');
+    };
+    document.getElementById('btn-reset-save').onclick = () => {
+        localStorage.removeItem(SAVE_KEY);
+        location.reload();
+    };
+    document.getElementById('btn-close-npc').onclick = () => document.getElementById('npc-modal').classList.add('hidden');
+
+    document.getElementById('btn-open-skills').onclick = () => {
+        document.getElementById('modal-sp-pts').textContent = player.skillPoints;
+        const list = document.getElementById('skills-list');
+        list.innerHTML = '';
+        SKILLS.forEach(sk => {
+            const locked = sk.reqJob && player.jobClass !== sk.reqJob && !(sk.reqJob === 'Cavaleiro' && player.jobClass === 'Lorde');
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs';
+            row.innerHTML = `<div><div class="font-bold text-amber-300">${sk.name} (Nv.${sk.level}/${sk.max})</div><div class="text-slate-400 text-[11px]">${sk.desc}</div></div>`;
+            const btn = document.createElement('button');
+            btn.className = `px-2.5 py-1 rounded-lg font-bold ${(!locked && player.skillPoints > 0 && sk.level < sk.max) ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}`;
+            btn.textContent = locked ? sk.reqJob : '+1';
+            btn.onclick = () => {
+                if (locked || player.skillPoints <= 0 || sk.level >= sk.max) return;
+                player.skillPoints--; sk.level++; sfx.click();
+                saveGame();
+                document.getElementById('btn-open-skills').click();
+                updateHUD();
+            };
+            row.appendChild(btn);
+            list.appendChild(row);
+        });
+        document.getElementById('skills-modal').classList.remove('hidden');
+    };
+    document.getElementById('btn-close-skills').onclick = () => document.getElementById('skills-modal').classList.add('hidden');
+
+    let selectedMapTier = 0;
+    function renderWorldMapTier(tierIdx) {
+        selectedMapTier = tierIdx;
+        const tabs = document.getElementById('worldmap-tabs');
+        tabs.innerHTML = '';
+        const townBtn = document.createElement('button');
+        townBtn.className = `px-2 py-1 rounded-lg text-[10px] font-bold border ${currentRegionId === 'oakhaven' ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-slate-950 border-slate-800 text-emerald-300 hover:bg-slate-800'}`;
+        townBtn.textContent = '🏘️ Vila';
+        townBtn.onclick = () => { document.getElementById('worldmap-modal').classList.add('hidden'); enterRegion('oakhaven', { x: 0, z: 16 }); };
+        tabs.appendChild(townBtn);
+
+        BIOME_TIERS.forEach((t, idx) => {
+            const fStart = idx * 10 + 1;
+            const fEnd = (idx + 1) * 10;
+            const b = document.createElement('button');
+            b.className = `px-2 py-1 rounded-lg text-[10px] font-bold border ${idx === tierIdx ? 'bg-sky-600 border-sky-400 text-white' : 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'}`;
+            b.textContent = `F${fStart}-${fEnd}`;
+            b.onclick = () => renderWorldMapTier(idx);
+            tabs.appendChild(b);
+        });
+
+        const list = document.getElementById('worldmap-list');
+        list.innerHTML = '';
+        const fStart = tierIdx * 10 + 1;
+        for (let f = fStart; f < fStart + 10; f++) {
+            const r = REGIONS[`floor_${f}`];
+            const unlocked = f <= player.maxFloorReached;
+            const isBoss = f % 5 === 0;
+            const btn = document.createElement('button');
+            btn.className = `flex justify-between items-center p-2.5 rounded-xl border text-[11px] font-bold transition ${
+                r.id === currentRegionId
+                    ? 'bg-sky-950 border-sky-400 text-sky-200'
+                    : unlocked
+                        ? 'bg-slate-950 border-slate-800 text-slate-200 hover:bg-slate-800 cursor-pointer'
+                        : 'bg-slate-950/50 border-slate-900 text-slate-600 cursor-not-allowed'
+            }`;
+            btn.innerHTML = `<span class="truncate pr-1">${unlocked ? '⚔️' : '🔒'} ${r.name}</span><span class="${isBoss ? 'text-purple-400' : 'text-amber-300'} shrink-0">${isBoss ? '👑 MVP' : `F${f}`}</span>`;
+            btn.onclick = () => {
+                if (!unlocked) return;
+                document.getElementById('worldmap-modal').classList.add('hidden');
+                enterRegion(r.id, { x: 0, z: 24 });
+            };
+            list.appendChild(btn);
+        }
+    }
+
+    document.getElementById('btn-open-worldmap').onclick = () => {
+        const curReg = REGIONS[currentRegionId];
+        renderWorldMapTier(curReg && typeof curReg.tierIdx === 'number' ? curReg.tierIdx : 0);
+        document.getElementById('worldmap-modal').classList.remove('hidden');
+    };
+    document.getElementById('btn-close-worldmap').onclick = () => document.getElementById('worldmap-modal').classList.add('hidden');
+
+    document.getElementById('btn-toggle-peco').onclick = () => {
+        if (!player.hasPeco) return;
+        player.isMounted = !player.isMounted;
+        refreshPlayerSprite();
+        sfx.click();
+        saveGame();
+        updateHUD();
+    };
+    document.getElementById('btn-toggle-bot').onclick = () => {
+        botAI.active = !botAI.active;
+        sfx.click();
+        if (botAI.active) addFloatText(player.x, 3.2, player.z, '🤖 BOT AVENTUREIRO ATIVADO!', '#818cf8');
+        updateHUD();
+    };
+    document.getElementById('btn-battle-aura').onclick = () => activateBattleAura();
+    document.getElementById('btn-return-town').onclick = () => enterRegion('oakhaven', { x: 0, z: 16 });
+    document.getElementById('btn-pot-red').onclick = usePotionRed;
+    document.getElementById('btn-pot-blue').onclick = usePotionBlue;
+    document.getElementById('btn-pot-fury').onclick = usePotionFury;
+    document.getElementById('btn-fly-wing').onclick = useFlyWing;
+    document.querySelectorAll('.skill-btn').forEach(b => b.onclick = () => useSkill(Number(b.dataset.skill)));
+
+    const oneShotKeys = new Set(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'tab', 'c', 'k', 'm', 'b', 'p']);
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (e.repeat && oneShotKeys.has(k)) {
+            e.preventDefault();
+            return;
+        }
+        keys[k] = true;
+        if (!gameStarted) return;
+        if (k === 'tab') {
+            e.preventDefault();
+            do { player.weaponIdx = (player.weaponIdx + 1) % WEAPONS.length; } while (!WEAPONS[player.weaponIdx].unlocked);
+            refreshPlayerSprite(); sfx.click(); saveGame(); updateHUD();
+        }
+        if (k === '1') useSkill(0);
+        if (k === '2') useSkill(1);
+        if (k === '3') useSkill(2);
+        if (k === '4') useSkill(3);
+        if (k === '5') useSkill(4);
+        if (k === '6') usePotionRed();
+        if (k === '7') usePotionBlue();
+        if (k === '8') usePotionFury();
+        if (k === '9') useFlyWing();
+        if (k === 'c') document.getElementById('stats-drawer').classList.toggle('hidden');
+        if (k === 'k') document.getElementById('btn-open-skills').click();
+        if (k === 'm') document.getElementById('btn-open-worldmap').click();
+        if (k === 'b') activateBattleAura();
+        if (k === 'p' && player.hasPeco) document.getElementById('btn-toggle-peco').click();
+    });
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
